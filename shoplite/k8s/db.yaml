@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: db } }
+  template:
+    metadata: { labels: { app: db } }
+    spec:
+      containers:
+        - name: db
+          image: postgres:17-alpine
+          # Keep PostgreSQL's write-ahead log small enough for the small volume.
+          args: ["-c", "min_wal_size=32MB", "-c", "max_wal_size=64MB"]
+          ports: [{ containerPort: 5432 }]
+          env:
+            - { name: POSTGRES_DB, value: shoplite }
+            - { name: POSTGRES_USER, value: shoplite }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: db-credentials, key: password } }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          readinessProbe:
+            exec: { command: ["pg_isready", "-h", "127.0.0.1", "-U", "shoplite"] }
+            periodSeconds: 3
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: init, mountPath: /docker-entrypoint-initdb.d }
+      volumes:
+        # Memory-backed so the size limit is enforced: a full volume can never
+        # fill the real disk. The data is lost when the pod is deleted.
+        - name: data
+          emptyDir: { medium: Memory, sizeLimit: 256Mi }
+        - name: init
+          configMap: { name: db-init }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+spec:
+  selector: { app: db }
+  ports: [{ port: 5432, targetPort: 5432 }]
