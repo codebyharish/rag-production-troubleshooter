@@ -1,0 +1,11 @@
+id = "fault-04"
+kind = "fault"
+service = "payments"
+alert = "Every payment fails with a 503 error, but the payments pod looks healthy."
+context = "fault-04.json"
+
+expected_document = "runbooks/database-unavailable"
+must_mention = [["database", "db", "postgres"], ["scaled", "zero", "0 replicas", "no running", "no pod", "not running", "down", "unavailable"]]
+
+correct_cause = "Dependency down"
+correct_fix = "Scale the db deployment back to one replica and find out why it was scaled down."

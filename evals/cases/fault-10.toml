@@ -1,0 +1,11 @@
+id = "fault-10"
+kind = "fault"
+service = "payments"
+alert = "Checkout errors jumped to 100 percent a few minutes ago. All pods are running and ready."
+context = "fault-10.json"
+
+expected_document = "runbooks/bad-release"
+must_mention = [["0.2.0", "release", "deploy", "version", "rollout"], ["bug", "amount", "attribute", "code", "regression"]]
+
+correct_cause = "Regression after recent deploy"
+correct_fix = "Roll payments back to version 0.1.0, then fix the bug and add a test for it."

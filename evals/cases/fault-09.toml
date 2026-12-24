@@ -1,0 +1,11 @@
+id = "fault-09"
+kind = "fault"
+service = "db"
+alert = "The database pod keeps restarting and no orders are being saved."
+context = "fault-09.json"
+
+expected_document = "runbooks/database-disk-full"
+must_mention = [["disk", "volume", "space", "storage"], ["full", "no space", "out of space", "ran out", "no free", "exhaust"]]
+
+correct_cause = "Database cannot write"
+correct_fix = "Free space on the database volume by removing the large file, or make the volume larger."

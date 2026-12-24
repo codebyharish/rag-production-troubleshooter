@@ -1,0 +1,187 @@
+{
+  "time": "2026-12-24T19:56:40+00:00",
+  "mode": "hybrid",
+  "model": "-",
+  "note": "add keyword search",
+  "summary": {
+    "hit rate (top 3)": "7/10 (70%)",
+    "diagnosis accuracy": "-",
+    "quotes found in source": "-",
+    "wrong on trick cases": "-",
+    "errors": "-",
+    "median latency": "-",
+    "mean cost": "-"
+  },
+  "cases": [
+    {
+      "id": "fault-01",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/out-of-memory",
+        "runbooks/database-unavailable",
+        "runbooks/readiness-probe-failure"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": ""
+    },
+    {
+      "id": "fault-02",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/missing-configuration",
+        "runbooks/readiness-probe-failure",
+        "runbooks/out-of-memory"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": ""
+    },
+    {
+      "id": "fault-03",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/image-pull-failure",
+        "runbooks/readiness-probe-failure",
+        "runbooks/database-unavailable"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": ""
+    },
+    {
+      "id": "fault-04",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/database-unavailable",
+        "runbooks/readiness-probe-failure",
+        "runbooks/service-port-mismatch"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": ""
+    },
+    {
+      "id": "fault-05",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/database-unavailable",
+        "runbooks/database-authentication",
+        "runbooks/readiness-probe-failure"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": ""
+    },
+    {
+      "id": "fault-06",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/readiness-probe-failure",
+        "runbooks/database-unavailable",
+        "runbooks/service-port-mismatch"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": ""
+    },
+    {
+      "id": "fault-07",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/readiness-probe-failure",
+        "runbooks/database-unavailable",
+        "runbooks/service-port-mismatch"
+      ],
+      "retrieval_hit": false,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": ""
+    },
+    {
+      "id": "fault-08",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/readiness-probe-failure",
+        "runbooks/database-unavailable",
+        "runbooks/service-port-mismatch"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": ""
+    },
+    {
+      "id": "fault-09",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/database-unavailable",
+        "runbooks/out-of-memory",
+        "runbooks/missing-configuration"
+      ],
+      "retrieval_hit": false,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": ""
+    },
+    {
+      "id": "fault-10",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/readiness-probe-failure",
+        "runbooks/database-unavailable",
+        "runbooks/service-port-mismatch"
+      ],
+      "retrieval_hit": false,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": ""
+    }
+  ]
+}

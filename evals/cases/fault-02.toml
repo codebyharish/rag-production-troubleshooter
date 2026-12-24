@@ -1,0 +1,11 @@
+id = "fault-02"
+kind = "fault"
+service = "payments"
+alert = "Payments is down since the last change. The pod keeps crashing and every checkout fails."
+context = "fault-02.json"
+
+expected_document = "runbooks/missing-configuration"
+must_mention = [["db_host"], ["missing", "not set", "unset", "removed", "absent", "without", "lack"]]
+
+correct_cause = "Missing configuration"
+correct_fix = "Add the DB_HOST environment variable back to the payments deployment."

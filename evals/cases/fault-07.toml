@@ -1,0 +1,11 @@
+id = "fault-07"
+kind = "fault"
+service = "web"
+alert = "The shop is very slow and some page loads fail or time out."
+context = "fault-07.json"
+
+expected_document = "runbooks/cpu-throttling"
+must_mention = [["cpu"], ["limit", "throttl"]]
+
+correct_cause = "Slow responses from throttling"
+correct_fix = "Raise the web CPU limit back to its normal value (500m)."

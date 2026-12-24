@@ -1,0 +1,11 @@
+id = "fault-08"
+kind = "fault"
+service = "web"
+alert = "Every checkout fails with a 502 error. All pods are running and ready."
+context = "fault-08.json"
+
+expected_document = "runbooks/service-port-mismatch"
+must_mention = [["service"], ["targetport", "target port", "wrong port", "port mismatch", "misconfigured port", "incorrect port"]]
+
+correct_cause = "Traffic cannot reach pods"
+correct_fix = "Set the payments Service target port back to 8000, the port the container listens on."
