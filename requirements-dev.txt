@@ -1,0 +1,3 @@
+-r shoplite/payments/requirements.txt
+-r shoplite/web/requirements.txt
+pytest==9.2.0
