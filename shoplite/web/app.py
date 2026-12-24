@@ -12,6 +12,10 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s web %(
 # httpx logs every request at INFO, which would repeat our own log lines.
 logging.getLogger("httpx").setLevel(logging.WARNING)
 log = logging.getLogger("web")
+# Health checks run every few seconds and would bury the useful log lines.
+logging.getLogger("uvicorn.access").addFilter(
+    lambda record: "/healthz" not in record.getMessage()
+)
 
 PAYMENTS_URL = os.environ.get("PAYMENTS_URL", "http://localhost:8001")
 CART_COOKIE = "cart"

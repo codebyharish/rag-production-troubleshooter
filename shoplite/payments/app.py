@@ -14,6 +14,10 @@ logging.basicConfig(
     level=logging.INFO, format="%(asctime)s %(levelname)s payments %(message)s"
 )
 log = logging.getLogger("payments")
+# Health checks run every few seconds and would bury the useful log lines.
+logging.getLogger("uvicorn.access").addFilter(
+    lambda record: "/healthz" not in record.getMessage()
+)
 
 # environment variable name -> psycopg connection argument
 REQUIRED_SETTINGS = {
