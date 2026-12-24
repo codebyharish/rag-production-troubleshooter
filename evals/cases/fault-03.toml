@@ -1,0 +1,11 @@
+id = "fault-03"
+kind = "fault"
+service = "payments"
+alert = "The new payments pod has not started for several minutes and checkouts are failing."
+context = "fault-03.json"
+
+expected_document = "runbooks/image-pull-failure"
+must_mention = [["image"], ["tag", "does-not-exist", "does not exist", "not found", "pull"]]
+
+correct_cause = "Image pull failure"
+correct_fix = "Set the payments image back to a tag that exists, or publish the missing tag."

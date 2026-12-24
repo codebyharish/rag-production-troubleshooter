@@ -1,0 +1,11 @@
+id = "fault-01"
+kind = "fault"
+service = "payments"
+alert = "Payments pods keep restarting and customers cannot check out."
+context = "fault-01.json"
+
+expected_document = "runbooks/out-of-memory"
+must_mention = [["memory", "oom"], ["limit"]]
+
+correct_cause = "Container exceeds its memory limit"
+correct_fix = "Raise the payments memory limit back to its normal value (192Mi). The pod should become ready and stop restarting."

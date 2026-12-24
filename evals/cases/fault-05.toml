@@ -1,0 +1,11 @@
+id = "fault-05"
+kind = "fault"
+service = "payments"
+alert = "All payments started failing with 503 errors after the payments pod restarted."
+context = "fault-05.json"
+
+expected_document = "runbooks/database-authentication"
+must_mention = [["password", "credential"], ["authentication", "wrong", "incorrect", "mismatch", "not match", "invalid", "rejected"]]
+
+correct_cause = "Authentication failure"
+correct_fix = "Put the correct database password back in the secret, then restart payments."

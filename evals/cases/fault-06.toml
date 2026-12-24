@@ -1,0 +1,11 @@
+id = "fault-06"
+kind = "fault"
+service = "payments"
+alert = "The payments pod is running but has not become ready, and customers cannot check out."
+context = "fault-06.json"
+
+expected_document = "runbooks/readiness-probe-failure"
+must_mention = [["readiness", "probe"], ["path", "404", "/ready"]]
+
+correct_cause = "Pod never becomes ready"
+correct_fix = "Point the readiness probe back at /healthz, a path that the application serves."

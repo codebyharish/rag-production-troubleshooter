@@ -1,4 +1,4 @@
-"""Score the assistant against hand-written ground truth.
+"""Score the assistant against the ground truth in evals/cases.
 
 Usage:
     python -m evals.run --mode vector --retrieval-only --note "baseline"
@@ -158,7 +158,7 @@ def main() -> None:
 
     cases = load_cases(FOLDER / "cases")
     if not cases:
-        raise SystemExit("No cases yet. Copy evals/cases/_template.toml and write your own.")
+        raise SystemExit("No cases yet. Copy evals/cases/_template.toml to write one.")
     settings = load_settings()
     results: list[CaseResult] = []
     spent = 0.0

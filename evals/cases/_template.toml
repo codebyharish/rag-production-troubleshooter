@@ -1,4 +1,4 @@
-# Copy this file, rename it, and write every value yourself before running the
+# Copy this file, rename it, and fill in every value before running the
 # assistant. Files starting with "_" are ignored.
 
 id = "short-unique-name"
@@ -12,6 +12,6 @@ expected_document = ""         # for example "runbooks/my-file"
 # The likely cause must contain at least one term from EVERY group (ignoring case).
 must_mention = [["", ""], [""]]
 
-# Your own words. Used when you review answers by hand, not by the script.
+# In plain words. Used when you review answers by hand, not by the script.
 correct_cause = ""
 correct_fix = ""

@@ -10,8 +10,8 @@ every claim. When the evidence is weak, it answers "unclear" instead of guessing
 ## Status
 
 In development. The demo shop, fault injection, search, assistant and scoring
-script are in place, with draft runbooks for the first 10 faults. The ground truth
-is still being written, so **there are no evaluation results yet**.
+script are in place, with draft runbooks and test cases for the first 10 faults.
+Search has been scored. The diagnoses have **not been evaluated yet**.
 
 ## How it works
 
@@ -84,8 +84,9 @@ docker compose --profile api up -d --build --wait
 
 ## Evaluation
 
-Cases and ground truth are written by hand in `evals/cases`, before the assistant
-sees them. Cluster state is recorded once per fault, so runs are repeatable.
+The cases and ground truth are in `evals/cases`. They follow the fault catalogue and
+are committed before the assistant is scored on them. Cluster state is recorded
+once per fault, so runs are repeatable.
 
 ```powershell
 python -m evals.capture 1 2 3
