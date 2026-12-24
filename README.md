@@ -11,7 +11,8 @@ every claim. When the evidence is weak, it answers "unclear" instead of guessing
 
 In development. The demo shop, fault injection, search, assistant and scoring
 script are in place, with draft runbooks and test cases for the first 10 faults.
-Search has been scored. The diagnoses have **not been evaluated yet**.
+Search has been scored, see [evals/results.md](evals/results.md). The diagnoses have
+**not been evaluated yet**.
 
 ## How it works
 
