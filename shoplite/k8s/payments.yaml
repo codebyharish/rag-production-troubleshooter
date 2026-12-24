@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payments
+spec:
+  replicas: 1
+  # Stop the old pod first, so a bad change is visible instead of hidden behind it.
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: payments } }
+  template:
+    metadata: { labels: { app: payments } }
+    spec:
+      # Otherwise Kubernetes adds variables like DB_PORT=tcp://..., which clash with ours.
+      enableServiceLinks: false
+      containers:
+        - name: payments
+          image: shoplite/payments:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8000 }]
+          env:
+            - { name: APP_VERSION, value: "0.1.0" }
+            - { name: DB_HOST, value: db }
+            - { name: DB_NAME, value: shoplite }
+            - { name: DB_USER, value: shoplite }
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: db-credentials, key: password } }
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8000 }
+            periodSeconds: 3
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8000 }
+            initialDelaySeconds: 15
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { cpu: 500m, memory: 192Mi }
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payments
+spec:
+  type: ClusterIP
+  selector: { app: payments }
+  ports: [{ port: 80, targetPort: 8000 }]
