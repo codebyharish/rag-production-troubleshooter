@@ -1,0 +1,38 @@
+# The assistant and its own database, separate from the ShopLite cluster.
+services:
+  knowledge-db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: assistant
+      POSTGRES_USER: assistant
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env first}
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["knowledge-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U assistant"]
+      interval: 3s
+      retries: 20
+
+  # Optional: started only with "docker compose --profile api up".
+  api:
+    profiles: ["api"]
+    build: { context: ., dockerfile: app/Dockerfile }
+    depends_on: { knowledge-db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgresql://assistant:${POSTGRES_PASSWORD}@knowledge-db:5432/assistant
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-claude-opus-5-6}
+      RETRIEVAL_MODE: ${RETRIEVAL_MODE:-vector}
+      KUBECONFIG: /srv/reader-kubeconfig.json
+      KUBE_CONTEXT: reader
+    volumes:
+      - ./.cache/reader-kubeconfig.json:/srv/reader-kubeconfig.json:ro
+      - ./.cache/models:/srv/.cache/models
+    ports: ["127.0.0.1:8001:8001"]
+    networks: [default, kind]
+
+networks:
+  kind: { external: true }
+
+volumes:
+  knowledge-data:
