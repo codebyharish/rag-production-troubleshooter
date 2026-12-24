@@ -10,8 +10,8 @@ every claim. When the evidence is weak, it answers "unclear" instead of guessing
 ## Status
 
 In development. The demo shop, fault injection, search, assistant and scoring
-script are in place. The runbooks and ground truth are still being written, so
-**there are no evaluation results yet**.
+script are in place, with draft runbooks for the first 10 faults. The ground truth
+is still being written, so **there are no evaluation results yet**.
 
 ## How it works
 
