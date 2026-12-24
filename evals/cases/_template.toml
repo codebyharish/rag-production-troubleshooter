@@ -1,0 +1,17 @@
+# Copy this file, rename it, and write every value yourself before running the
+# assistant. Files starting with "_" are ignored.
+
+id = "short-unique-name"
+kind = "fault"                 # "fault", or "trick" when "unclear" is the right answer
+service = "payments"           # which service the alert is about
+alert = ""                     # what the on-call engineer sees
+context = "fault-01.json"      # a file in evals/contexts
+
+# Ground truth. Leave the next two out for trick cases.
+expected_document = ""         # for example "runbooks/my-file"
+# The likely cause must contain at least one term from EVERY group (ignoring case).
+must_mention = [["", ""], [""]]
+
+# Your own words. Used when you review answers by hand, not by the script.
+correct_cause = ""
+correct_fix = ""

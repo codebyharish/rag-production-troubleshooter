@@ -5,9 +5,113 @@ and past incidents, and suggests a likely cause and next steps with a source for
 every claim. When the evidence is weak, it answers "unclear" instead of guessing.
 
 > **Note:** ShopLite, the company in this project, is simulated. It is a small
-> demo shop meant to run on a local Kubernetes cluster, with faults injected on purpose.
+> demo shop that runs on a local Kubernetes cluster, with faults injected on purpose.
 
 ## Status
 
-Early development (Week 1). Nothing is runnable yet. The aim of this phase is to
-get ShopLite running on kind and inject the first fault.
+In development. The demo shop, fault injection, search, assistant and scoring
+script are in place. The runbooks and ground truth are still being written, so
+**there are no evaluation results yet**.
+
+## How it works
+
+```mermaid
+flowchart LR
+    traffic[Traffic script] --> web
+    subgraph kind[Local Kubernetes cluster]
+        web --> payments --> db[(ShopLite db)]
+    end
+    faults[Fault scripts] -. break .-> kind
+    alert[Alert] --> api[Assistant]
+    kind -- pods, logs, events, deploys<br/>read-only --> api
+    docs[Runbooks and incidents] --> index[(PostgreSQL + pgvector)]
+    index -- best documents --> api
+    api <--> llm[Hosted LLM]
+    api --> answer[Cause, evidence, next steps<br/>or unclear]
+```
+
+1. The assistant reads pod status, logs, events and deploy history from the cluster.
+2. It searches the knowledge base with the alert and the most telling context lines.
+3. The model answers in a fixed JSON format and cites a source for each claim.
+4. Code checks that every quote really appears in its source. If no valid evidence
+   from the live context is left, the answer becomes "unclear".
+
+The assistant only suggests commands. It never runs them.
+
+## Setup
+
+You need Docker, [kind](https://kind.sigs.k8s.io/), kubectl and Python 3.12. The
+first run downloads a few gigabytes of images. Commands are for PowerShell.
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+pytest
+```
+
+### Run ShopLite and break it
+
+```powershell
+python -m shoplite.cluster up          # shop at http://localhost:8080
+python -m shoplite.traffic --seconds 30
+python -m faults list
+python -m faults inject 1
+python -m shoplite.cluster status
+python -m faults reset
+```
+
+### Run the assistant
+
+Copy `.env.example` to `.env`, then set a database password and an API key.
+Each diagnosis is a paid model call.
+
+```powershell
+docker compose up -d --wait
+python -m app.store                    # index the documents in knowledge/
+uvicorn app.main:app --port 8001
+```
+
+Open http://localhost:8001/docs and try `POST /diagnose`.
+
+To run the API in Docker with a cluster account that Kubernetes itself limits to
+reading:
+
+```powershell
+python -m app.reader_access
+docker compose --profile api up -d --build --wait
+```
+
+## Evaluation
+
+Cases and ground truth are written by hand in `evals/cases`, before the assistant
+sees them. Cluster state is recorded once per fault, so runs are repeatable.
+
+```powershell
+python -m evals.capture 1 2 3
+python -m evals.run --mode vector --retrieval-only --note "baseline"
+python -m evals.run --mode vector --note "baseline" --max-cost 1.00
+```
+
+| Metric | How it is measured |
+|---|---|
+| Retrieval hit rate | The expected document is in the top 3 |
+| Diagnosis accuracy | The cause contains the key terms from the ground truth |
+| Quotes found in source | Share of quotes that exist in the source they cite |
+| Wrong on trick cases | Gave a diagnosis when "unclear" was right |
+| Latency and cost | Recorded for every model call |
+
+Two limits to know about: key-term matching can misjudge an answer that is worded
+differently, and a quote that exists may still not support the claim. Both need a
+review by hand, so each run saves its full answers in `evals/runs`.
+
+## Project layout
+
+| Folder | Content |
+|---|---|
+| `shoplite/` | Demo shop, Kubernetes manifests, cluster and traffic scripts |
+| `faults/` | Injects each fault and resets the shop |
+| `app/` | The assistant: context, search, model call, API |
+| `knowledge/` | Runbooks, past incidents, postmortem summaries |
+| `evals/` | Recorded cluster state, cases, scoring script, results |
+| `tests/` | Unit tests |
