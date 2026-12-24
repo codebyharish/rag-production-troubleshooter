@@ -1,0 +1,4 @@
+# Send only the app folder to the build, never .env or the virtual environment.
+*
+!app
+**/__pycache__
