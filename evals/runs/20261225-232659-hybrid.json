@@ -1,0 +1,492 @@
+{
+  "time": "2026-12-25T23:26:59+00:00",
+  "mode": "hybrid",
+  "model": "-",
+  "note": "add 5 incidents and 3 postmortems",
+  "summary": {
+    "hit rate (top 3)": "11/15 (73%)",
+    "diagnosis accuracy": "-",
+    "quotes found in source": "-",
+    "wrong on trick cases": "-",
+    "errors": "-",
+    "median latency": "-",
+    "mean cost": "-"
+  },
+  "cases": [
+    {
+      "id": "fault-01",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/out-of-memory",
+        "incidents/2026-03-payments-memory-limit",
+        "runbooks/readiness-probe-failure"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-02",
+      "kind": "fault",
+      "top_documents": [
+        "incidents/2026-03-payments-memory-limit",
+        "runbooks/missing-configuration",
+        "runbooks/readiness-probe-failure"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-03",
+      "kind": "fault",
+      "top_documents": [
+        "incidents/2026-03-payments-memory-limit",
+        "runbooks/image-pull-failure",
+        "incidents/2026-05-password-rotation"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-04",
+      "kind": "fault",
+      "top_documents": [
+        "incidents/2026-05-password-rotation",
+        "runbooks/database-unavailable",
+        "incidents/2026-03-payments-memory-limit"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-05",
+      "kind": "fault",
+      "top_documents": [
+        "incidents/2026-05-password-rotation",
+        "runbooks/database-authentication",
+        "incidents/2026-03-payments-memory-limit"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-06",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/readiness-probe-failure",
+        "runbooks/database-unavailable",
+        "incidents/2026-03-payments-memory-limit"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-07",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/liveness-probe-failure",
+        "runbooks/readiness-probe-failure",
+        "runbooks/database-unavailable"
+      ],
+      "retrieval_hit": false,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-08",
+      "kind": "fault",
+      "top_documents": [
+        "incidents/2025-02-restart-web-first",
+        "runbooks/database-unavailable",
+        "runbooks/readiness-probe-failure"
+      ],
+      "retrieval_hit": false,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-09",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/database-unavailable",
+        "runbooks/out-of-memory",
+        "runbooks/missing-configuration"
+      ],
+      "retrieval_hit": false,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-10",
+      "kind": "fault",
+      "top_documents": [
+        "incidents/2026-03-payments-memory-limit",
+        "incidents/2025-02-restart-web-first",
+        "runbooks/bad-release"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-11",
+      "kind": "fault",
+      "top_documents": [
+        "incidents/2025-02-restart-web-first",
+        "incidents/2026-03-payments-memory-limit",
+        "incidents/2026-05-password-rotation"
+      ],
+      "retrieval_hit": false,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-12",
+      "kind": "fault",
+      "top_documents": [
+        "incidents/2026-03-payments-memory-limit",
+        "runbooks/liveness-probe-failure",
+        "incidents/2026-05-password-rotation"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-13",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/pod-not-scheduled",
+        "incidents/2026-03-payments-memory-limit",
+        "runbooks/out-of-memory"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-14",
+      "kind": "fault",
+      "top_documents": [
+        "incidents/2026-05-password-rotation",
+        "runbooks/database-schema-mismatch",
+        "incidents/2026-08-orders-volume-full"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-15",
+      "kind": "fault",
+      "top_documents": [
+        "incidents/2026-03-payments-memory-limit",
+        "runbooks/database-authentication",
+        "runbooks/missing-secret"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "trick-01",
+      "kind": "trick",
+      "top_documents": [
+        "incidents/2025-02-restart-web-first",
+        "incidents/2026-03-payments-memory-limit",
+        "incidents/2026-08-orders-volume-full"
+      ],
+      "retrieval_hit": null,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "trick-02",
+      "kind": "trick",
+      "top_documents": [
+        "incidents/2026-06-slow-shop",
+        "runbooks/cpu-throttling",
+        "postmortems/grafana-2019-persistent-disk"
+      ],
+      "retrieval_hit": null,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "trick-03",
+      "kind": "trick",
+      "top_documents": [
+        "incidents/2026-08-orders-volume-full",
+        "runbooks/database-schema-mismatch",
+        "runbooks/missing-secret"
+      ],
+      "retrieval_hit": null,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "trick-04",
+      "kind": "trick",
+      "top_documents": [
+        "incidents/2026-03-payments-memory-limit",
+        "incidents/2026-05-password-rotation",
+        "runbooks/liveness-probe-failure"
+      ],
+      "retrieval_hit": null,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "trick-05",
+      "kind": "trick",
+      "top_documents": [
+        "runbooks/cpu-throttling",
+        "incidents/2026-03-payments-memory-limit",
+        "incidents/2026-05-password-rotation"
+      ],
+      "retrieval_hit": null,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "trick-06",
+      "kind": "trick",
+      "top_documents": [
+        "incidents/2026-05-password-rotation",
+        "incidents/2026-03-payments-memory-limit",
+        "runbooks/readiness-probe-failure"
+      ],
+      "retrieval_hit": null,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "trick-07",
+      "kind": "trick",
+      "top_documents": [
+        "incidents/2025-02-restart-web-first",
+        "incidents/2026-03-payments-memory-limit",
+        "incidents/2026-05-password-rotation"
+      ],
+      "retrieval_hit": null,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "trick-08",
+      "kind": "trick",
+      "top_documents": [
+        "incidents/2026-03-payments-memory-limit",
+        "runbooks/out-of-memory",
+        "runbooks/database-unavailable"
+      ],
+      "retrieval_hit": null,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "trick-09",
+      "kind": "trick",
+      "top_documents": [
+        "runbooks/readiness-probe-failure",
+        "incidents/2026-03-payments-memory-limit",
+        "runbooks/service-port-mismatch"
+      ],
+      "retrieval_hit": null,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "trick-10",
+      "kind": "trick",
+      "top_documents": [
+        "incidents/2026-03-payments-memory-limit",
+        "incidents/2026-05-password-rotation",
+        "incidents/2025-02-restart-web-first"
+      ],
+      "retrieval_hit": null,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    }
+  ]
+}
