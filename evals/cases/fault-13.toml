@@ -1,0 +1,11 @@
+id = "fault-13"
+kind = "fault"
+service = "payments"
+alert = "Payments has been down since the last change. The new pod does not start."
+context = "fault-13.json"
+
+expected_document = "runbooks/pod-not-scheduled"
+must_mention = [["memory", "resource"], ["request", "schedul", "insufficient"]]
+
+correct_cause = "The payments pod requests more memory than the node has, so it cannot be scheduled."
+correct_fix = "Set the payments memory request and limit back to 96Mi and 192Mi."

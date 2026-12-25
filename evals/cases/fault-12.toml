@@ -1,0 +1,11 @@
+id = "fault-12"
+kind = "fault"
+service = "payments"
+alert = "The payments pod keeps restarting and some checkouts fail."
+context = "fault-12.json"
+
+expected_document = "runbooks/liveness-probe-failure"
+must_mention = [["liveness"], ["path", "404", "/alive"]]
+
+correct_cause = "The liveness probe checks a path that the application does not serve, so Kubernetes keeps restarting a healthy container."
+correct_fix = "Point the liveness probe back to /healthz."

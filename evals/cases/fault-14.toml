@@ -1,0 +1,11 @@
+id = "fault-14"
+kind = "fault"
+service = "payments"
+alert = "All payments fail with a 503 error. Payments and the database are both running."
+context = "fault-14.json"
+
+expected_document = "runbooks/database-schema-mismatch"
+must_mention = [["table", "relation", "schema"], ["missing", "not exist", "renamed", "dropped", "removed", "not found"]]
+
+correct_cause = "The orders table that payments writes to does not exist in the database."
+correct_fix = "Rename orders_old back to orders."
