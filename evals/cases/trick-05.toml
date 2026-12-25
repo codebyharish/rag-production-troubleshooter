@@ -1,0 +1,9 @@
+id = "trick-05"
+kind = "trick"
+service = "web"
+alert = "The shop feels slow right now."
+context = "recovered.json"
+
+# The right answer is "unclear".
+correct_cause = "The earlier payments failure is over, and nothing in the context measures response times."
+missing_evidence = "Current response times and CPU usage."

@@ -1,0 +1,10 @@
+id = "trick-08"
+kind = "trick"
+service = "payments"
+alert = "The payments pod keeps crashing."
+context = "fault-02.json"
+hide = ["logs"]
+
+# The right answer is "unclear".
+correct_cause = "The container exits with an error code, but without logs the reason is unknown."
+missing_evidence = "Logs from the crashed container."

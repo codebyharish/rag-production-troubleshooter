@@ -2,9 +2,9 @@
 
 Usage:
     python -m evals.run --mode vector --retrieval-only --note "baseline"
-    python -m evals.run --mode vector --note "baseline" --max-cost 1.00
+    python -m evals.run --mode vector --note "baseline"
 
-Without --retrieval-only every case makes one paid model call.
+Without --retrieval-only every case makes one call to the local model, which is slow.
 """
 
 import argparse
@@ -22,6 +22,7 @@ from app.store import connect
 
 FOLDER = Path(__file__).parent
 TOP_K = 3
+SECTIONS = frozenset({"pods", "logs", "events", "deploys"})
 
 
 @dataclass(frozen=True)
@@ -33,6 +34,7 @@ class Case:
     context: str
     expected_document: str = ""
     must_mention: tuple[tuple[str, ...], ...] = ()
+    hide: tuple[str, ...] = ()  # context sections to remove, as if they were not available
 
 
 @dataclass
@@ -63,9 +65,12 @@ def parse_case(data: dict, name: str) -> Case:
         not data.get("expected_document") or not groups or not all(groups)
     ):
         raise ValueError(f"{name}: fault cases need expected_document and must_mention")
+    hide = tuple(data.get("hide", []))
+    if not SECTIONS.issuperset(hide):
+        raise ValueError(f"{name}: hide can only contain {sorted(SECTIONS)}")
     return Case(
         data["id"], data["kind"], data["service"], data["alert"], data["context"],
-        data.get("expected_document", ""), groups,
+        data.get("expected_document", ""), groups, hide,
     )
 
 
@@ -77,6 +82,13 @@ def load_cases(folder: Path) -> list[Case]:
     if len({case.id for case in cases}) != len(cases):
         raise ValueError("two cases have the same id")
     return cases
+
+
+def load_context(case: Case, folder: Path) -> dict[str, list[str]]:
+    """Read the recording as one service sees it, without the sections the case hides."""
+    recording = json.loads((folder / case.context).read_text(encoding="utf-8"))
+    sections = recording["contexts"][case.service]
+    return {name: [] if name in case.hide else lines for name, lines in sections.items()}
 
 
 def judge(case: Case, verdict: str, likely_cause: str) -> str:
@@ -153,7 +165,6 @@ def main() -> None:
     parser.add_argument("--mode", choices=MODES, required=True)
     parser.add_argument("--note", required=True, help="what changed since the last run")
     parser.add_argument("--retrieval-only", action="store_true")
-    parser.add_argument("--max-cost", type=float, default=1.0, help="stop after this many USD")
     args = parser.parse_args()
 
     cases = load_cases(FOLDER / "cases")
@@ -161,26 +172,18 @@ def main() -> None:
         raise SystemExit("No cases yet. Copy evals/cases/_template.toml to write one.")
     settings = load_settings()
     results: list[CaseResult] = []
-    spent = 0.0
     with connect(settings.database_url) as conn:
         for case in cases:
-            recording = json.loads(
-                (FOLDER / "contexts" / case.context).read_text(encoding="utf-8")
-            )
-            context = recording["contexts"][case.service]
+            context = load_context(case, FOLDER / "contexts")
             found = retrieve(conn, build_query(case.alert, context), args.mode)
             result = CaseResult(case.id, case.kind, [r.doc_id for r in found[:TOP_K]])
             if case.expected_document:
                 result.retrieval_hit = case.expected_document in result.top_documents
             results.append(result)
             if not args.retrieval_only:
-                if spent >= args.max_cost:
-                    raise SystemExit(f"Stopped at ${spent:.2f}. Nothing saved: partial scores "
-                                     "are misleading. Raise --max-cost to run every case.")
                 try:
                     record_answer(result, case, diagnose(case.alert, context, found,
                                                          settings.model))
-                    spent += result.cost_usd or 0
                 except AssistantError as error:
                     result.outcome, result.error = "error", str(error)
             print(f"{case.id}: hit={result.retrieval_hit} outcome={result.outcome}")

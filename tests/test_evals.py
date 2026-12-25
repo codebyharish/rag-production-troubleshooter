@@ -47,3 +47,22 @@ def test_results_keep_every_run(tmp_path, monkeypatch):
     text = (tmp_path / "results.md").read_text(encoding="utf-8")
     assert "first" in text
     assert "second" in text
+
+
+def test_hidden_sections_are_empty(tmp_path):
+    recording = {"contexts": {"web": {"logs": ["secret clue"], "pods": ["pod web"]}}}
+    (tmp_path / "x.json").write_text(run.json.dumps(recording), encoding="utf-8")
+    case = Case("c", "trick", "web", "alert", "x.json", hide=("logs",))
+    assert run.load_context(case, tmp_path) == {"logs": [], "pods": ["pod web"]}
+
+
+def test_unknown_hidden_section_is_rejected():
+    data = {"id": "a", "kind": "trick", "service": "web", "alert": "b", "context": "c",
+            "hide": ["log"]}
+    with pytest.raises(ValueError, match="hide"):
+        run.parse_case(data, "typo")
+
+
+@pytest.mark.parametrize("case", run.load_cases(run.FOLDER / "cases"), ids=lambda case: case.id)
+def test_every_case_has_a_recording(case):
+    assert run.load_context(case, run.FOLDER / "contexts")

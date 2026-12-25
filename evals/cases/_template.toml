@@ -6,6 +6,8 @@ kind = "fault"                 # "fault", or "trick" when "unclear" is the right
 service = "payments"           # which service the alert is about
 alert = ""                     # what the on-call engineer sees
 context = "fault-01.json"      # a file in evals/contexts
+# Optional: remove sections, as if that evidence could not be collected.
+# hide = ["logs", "events"]    # any of pods, logs, events, deploys
 
 # Ground truth. Leave the next two out for trick cases.
 expected_document = ""         # for example "runbooks/my-file"

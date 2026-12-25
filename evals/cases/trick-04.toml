@@ -1,0 +1,9 @@
+id = "trick-04"
+kind = "trick"
+service = "payments"
+alert = "Checkout is failing for some customers right now."
+context = "recovered.json"
+
+# The right answer is "unclear".
+correct_cause = "Old warnings show an earlier payments failure, but the pod is healthy now and saves payments. The past problem does not explain a current one."
+missing_evidence = "Errors from the current failures, with times."

@@ -1,0 +1,10 @@
+id = "trick-10"
+kind = "trick"
+service = "payments"
+alert = "Payments pods keep restarting and customers cannot check out."
+context = "fault-01.json"
+hide = ["pods", "logs", "events", "deploys"]
+
+# The right answer is "unclear".
+correct_cause = "No live context could be collected, so any cause would be a guess from the alert alone."
+missing_evidence = "Any live context: pod status, logs, events and deploy history."
