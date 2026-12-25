@@ -69,10 +69,11 @@ class Diagnosis(BaseModel):
 
     # The limits are part of the schema, so Ollama stops the model from writing endless lists.
     evidence: list[Evidence] = Field(max_length=4)
-    missing_information: list[str] = Field(max_length=3)
     likely_cause: str
     verdict: Literal["diagnosed", "unclear"]
     confidence: Literal["high", "medium", "low"]
+    # After the verdict: listing what is missing first made the model always say "unclear".
+    missing_information: list[str] = Field(max_length=3)
     next_steps: list[NextStep] = Field(max_length=3)
     commands: list[SuggestedCommand] = Field(max_length=3)
 

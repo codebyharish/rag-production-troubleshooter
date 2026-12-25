@@ -114,3 +114,11 @@ Each entry: what I chose, what I considered, and why.
 - **Why:** the model named a cause in 8 of 10 trick cases, often quoting lines that show
   a healthy pod. It writes in the order of the format, so before this change it gave
   its verdict before it had looked at any evidence.
+
+## 2026-12-26: Missing information comes after the verdict
+
+- **Chose:** move `missing_information` behind the verdict in the answer format.
+- **Considered:** going back to the verdict first; letting code alone decide.
+- **Why:** with it in front of the verdict, no trick case fooled the model (0 of 10), but it
+  also said "unclear" for 12 of 15 real faults, often next to a correct cause. It had listed
+  something as missing in all 25 cases. The order of the fields changes the answer.

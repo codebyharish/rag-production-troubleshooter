@@ -74,6 +74,7 @@ def test_normal_evidence_cannot_support_a_diagnosis():
 def test_model_writes_evidence_before_the_verdict():
     fields = list(assistant.build_request("m", "p")["format"]["properties"])
     assert fields.index("evidence") < fields.index("verdict")
+    assert fields.index("verdict") < fields.index("missing_information")
 
 
 def test_cut_off_answer_is_an_error():
