@@ -100,6 +100,38 @@ def bad_deploy() -> None:
     )
 
 
+@fault(11, "Wrong payments address in web")
+def wrong_payments_address() -> None:
+    # The service is called "payments", so "payment" cannot be found by name.
+    kubectl("set", "env", "deployment/web", "PAYMENTS_URL=http://payment")
+
+
+@fault(12, "Failing liveness probe")
+def wrong_liveness_path() -> None:
+    patch_container("payments", {"livenessProbe": {
+        "httpGet": {"path": "/alive", "port": 8000}, "initialDelaySeconds": 5, "periodSeconds": 3,
+    }})
+
+
+@fault(13, "Pod cannot be scheduled")
+def oversized_request() -> None:
+    # Asks for more memory than the node has. Nothing is used, because it never starts.
+    kubectl("set", "resources", "deployment/payments",
+            "--requests=memory=64Gi", "--limits=memory=64Gi")
+
+
+@fault(14, "Missing database table")
+def rename_orders_table() -> None:
+    kubectl("exec", "deployment/db", "--", "psql", "-U", "shoplite", "-d", "shoplite",
+            "-c", "ALTER TABLE orders RENAME TO orders_old")
+
+
+@fault(15, "Missing secret")
+def missing_secret() -> None:
+    reference = {"secretKeyRef": {"name": "db-credentials-v2", "key": "password"}}
+    patch_container("payments", {"env": [{"name": "DB_PASSWORD", "valueFrom": reference}]})
+
+
 def inject(number: int) -> None:
     title, function = FAULTS[number]
     print(f"Injecting fault {number}: {title}")
