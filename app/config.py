@@ -31,6 +31,6 @@ def load_settings() -> Settings:
         raise RuntimeError("DATABASE_URL is not set. Copy .env.example to .env and fill it in.")
     return Settings(
         database_url=database_url,
-        model=os.environ.get("LLM_MODEL", "claude-opus-5-6"),
+        model=os.environ.get("LLM_MODEL", "qwen3:4b"),
         retrieval_mode=os.environ.get("RETRIEVAL_MODE", "vector"),
     )

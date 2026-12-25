@@ -27,7 +27,7 @@ flowchart LR
     kind -- pods, logs, events, deploys<br/>read-only --> api
     docs[Runbooks and incidents] --> index[(PostgreSQL + pgvector)]
     index -- best documents --> api
-    api <--> llm[Hosted LLM]
+    api <--> llm[Local LLM in Ollama]
     api --> answer[Cause, evidence, next steps<br/>or unclear]
 ```
 
@@ -41,7 +41,7 @@ The assistant only suggests commands. It never runs them.
 
 ## Setup
 
-You need Docker, [kind](https://kind.sigs.k8s.io/), kubectl and Python 3.12. The
+You need Docker, [kind](https://kind.sigs.k8s.io/), kubectl, [Ollama](https://ollama.com/) and Python 3.12. The
 first run downloads a few gigabytes of images. Commands are for PowerShell.
 
 ```powershell
@@ -64,10 +64,11 @@ python -m faults reset
 
 ### Run the assistant
 
-Copy `.env.example` to `.env`, then set a database password and an API key.
-Each diagnosis is a paid model call.
+Copy `.env.example` to `.env`, then set a database password. The model runs on your
+own PC, so there is no API key and no fee.
 
 ```powershell
+ollama pull qwen3:4b
 docker compose up -d --wait
 python -m app.store                    # index the documents in knowledge/
 uvicorn app.main:app --port 8001
@@ -92,7 +93,7 @@ once per fault, so runs are repeatable.
 ```powershell
 python -m evals.capture 1 2 3
 python -m evals.run --mode vector --retrieval-only --note "baseline"
-python -m evals.run --mode vector --note "baseline" --max-cost 1.00
+python -m evals.run --mode vector --note "baseline"
 ```
 
 | Metric | How it is measured |
@@ -101,7 +102,7 @@ python -m evals.run --mode vector --note "baseline" --max-cost 1.00
 | Diagnosis accuracy | The cause contains the key terms from the ground truth |
 | Quotes found in source | Share of quotes that exist in the source they cite |
 | Wrong on trick cases | Gave a diagnosis when "unclear" was right |
-| Latency and cost | Recorded for every model call |
+| Latency and cost | Recorded for every model call. Cost is the API fee, so $0 for a local model |
 
 Two limits to know about: key-term matching can misjudge an answer that is worded
 differently, and a quote that exists may still not support the claim. Both need a

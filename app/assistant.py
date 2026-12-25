@@ -1,26 +1,23 @@
 """Turn an alert, live context and retrieved documents into a cited diagnosis."""
 
+import json
 import logging
+import os
 import time
 from dataclasses import asdict, dataclass
 from functools import lru_cache
 from typing import Literal
 
-import anthropic
+import httpx
 from pydantic import BaseModel, ValidationError
 
 from app.store import SearchResult
 
 log = logging.getLogger("assistant")
 
-MAX_TOKENS = 16_000
-# USD per million tokens (input, output). Check the provider's price page before
-# quoting costs: https://platform.claude.com/docs/en/about-claude/pricing
-PRICES = {
-    "claude-opus-5-6": (4.00, 20.00),
-    "claude-sonnet-5-6": (2.00, 10.00),
-    "claude-haiku-5-5": (0.10, 0.50),
-}
+# Room for the prompt and the answer together, in tokens. More room needs more memory.
+CONTEXT_TOKENS = 16_384
+MAX_ANSWER_TOKENS = 3_000
 
 SYSTEM_PROMPT = """\
 You help an on-call engineer find the cause of a production alert.
@@ -74,7 +71,7 @@ class Usage:
     input_tokens: int
     output_tokens: int
     latency_seconds: float
-    cost_usd: float | None
+    cost_usd: float
 
 
 @dataclass(frozen=True)
@@ -91,11 +88,12 @@ class AssistantError(RuntimeError):
 
 
 @lru_cache(maxsize=1)
-def default_client() -> anthropic.Anthropic:
-    client = anthropic.Anthropic(timeout=120)
-    if not (client.api_key or client.auth_token or client.credentials):
-        raise AssistantError("no model API key: set ANTHROPIC_API_KEY in .env")
-    return client
+def default_client() -> httpx.Client:
+    """Connect to Ollama, which runs the model on this PC."""
+    # The first call also loads the model into memory, so allow plenty of time.
+    return httpx.Client(
+        base_url=os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434"), timeout=600
+    )
 
 
 def number_context(context: dict[str, list[str]]) -> dict[str, str]:
@@ -159,45 +157,57 @@ def check_citations(
     return diagnosis.model_copy(update=changes), warnings
 
 
-def estimate_cost(model: str, input_tokens: int, output_tokens: int) -> float | None:
-    """Cost in USD, or None for a model whose price we do not know."""
-    if model not in PRICES:
-        return None
-    input_price, output_price = PRICES[model]
-    return (input_tokens * input_price + output_tokens * output_price) / 1_000_000
+def build_request(model: str, prompt: str) -> dict:
+    schema = Diagnosis.model_json_schema()
+    system = f"{SYSTEM_PROMPT}\nAnswer with JSON that follows this schema:\n{json.dumps(schema)}"
+    return {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": prompt},
+        ],
+        "format": schema,  # Ollama only lets the model write JSON of this shape
+        "stream": False,
+        "think": False,
+        "truncate": False,  # fail if the prompt is too long, instead of cutting it silently
+        "options": {
+            "temperature": 0,  # as repeatable as possible, so scores can be compared
+            "num_ctx": CONTEXT_TOKENS,
+            "num_predict": MAX_ANSWER_TOKENS,
+        },
+    }
 
 
-def ask_model(client: anthropic.Anthropic, model: str, prompt: str) -> tuple[Diagnosis, Usage]:
+def ask_model(client: httpx.Client, model: str, prompt: str) -> tuple[Diagnosis, Usage]:
     start = time.perf_counter()
     try:
-        response = client.messages.parse(
-            model=model,
-            max_tokens=MAX_TOKENS,
-            system=SYSTEM_PROMPT,
-            messages=[{"role": "user", "content": prompt}],
-            output_config={"effort": "medium"},
-            output_format=Diagnosis,
-        )
-    except anthropic.APIStatusError as error:
-        raise AssistantError(f"model API returned {error.status_code}") from error
-    except anthropic.APIConnectionError as error:
-        raise AssistantError("could not reach the model API") from error
-    except ValidationError as error:
-        raise AssistantError("model answer did not match the expected format") from error
+        response = client.post("/api/chat", json=build_request(model, prompt))
+        response.raise_for_status()
+    except httpx.HTTPStatusError as error:
+        raise AssistantError(
+            f"Ollama returned {error.response.status_code}: {error.response.text[:200]}"
+        ) from error
+    except httpx.TimeoutException as error:
+        raise AssistantError("the model took too long to answer") from error
+    except httpx.TransportError as error:
+        raise AssistantError("could not reach Ollama. Is it running?") from error
+    body = response.json()
     usage = Usage(
         model=model,
-        input_tokens=response.usage.input_tokens,
-        output_tokens=response.usage.output_tokens,
+        input_tokens=body.get("prompt_eval_count", 0),
+        output_tokens=body.get("eval_count", 0),
         latency_seconds=round(time.perf_counter() - start, 2),
-        cost_usd=estimate_cost(
-            model, response.usage.input_tokens, response.usage.output_tokens
-        ),
+        cost_usd=0.0,  # no API fee: the model runs on this PC
     )
-    log.info("model_call stop_reason=%s %s", response.stop_reason,
+    reason = body.get("done_reason")
+    log.info("model_call done_reason=%s %s", reason,
              " ".join(f"{name}={value}" for name, value in asdict(usage).items()))
-    if response.stop_reason != "end_turn" or response.parsed_output is None:
-        raise AssistantError(f"model stopped without an answer: {response.stop_reason}")
-    return response.parsed_output, usage
+    if reason != "stop":
+        raise AssistantError(f"model stopped without an answer: {reason}")
+    try:
+        return Diagnosis.model_validate_json(body["message"]["content"]), usage
+    except ValidationError as error:
+        raise AssistantError("model answer did not match the expected format") from error
 
 
 def diagnose(
@@ -205,7 +215,7 @@ def diagnose(
     context: dict[str, list[str]],
     results: list[SearchResult],
     model: str,
-    client: anthropic.Anthropic | None = None,
+    client: httpx.Client | None = None,
 ) -> Answer:
     context_lines = number_context(context)
     documents = {f"K{number}": result for number, result in enumerate(results, start=1)}
