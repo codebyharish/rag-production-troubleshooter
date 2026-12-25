@@ -14,3 +14,4 @@ One row per run, including runs that got worse.
 | 2026-12-25 | 15 faults and 15 runbooks | rerank | - | 11/15 (73%) | - | - | - | - | - | - | [run](runs/20261225-210829-rerank.json) |
 | 2026-12-25 | 15 faults and 15 runbooks (first look at faults 11-15) | vector | qwen3:4b | 12/15 (80%) | 14/15 (93%) | 75/89 (84%) | 8/10 (80%) | 0/25 (0%) | 108.6s | $0.0000 | [run](runs/20261225-215832-vector.json) |
 | 2026-12-25 | evidence before verdict, each line marked problem or normal | vector | qwen3:4b | 12/15 (80%) | 2/15 (13%) | 77/88 (88%) | 0/10 (0%) | 0/25 (0%) | 103.8s | $0.0000 | [run](runs/20261225-224051-vector.json) |
+| 2026-12-25 | missing information after the verdict | vector | qwen3:4b | 12/15 (80%) | 11/15 (73%) | 80/91 (88%) | 2/10 (20%) | 0/25 (0%) | 113.8s | $0.0000 | [run](runs/20261225-232626-vector.json) |
