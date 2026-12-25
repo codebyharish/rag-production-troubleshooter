@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from app.assistant import Answer, AssistantError, diagnose
 from app.config import load_settings
-from app.context import ContextError, collect_context
+from app.context import ContextError, collect_context, remove_startup_warnings
 from app.retrieval import build_query, retrieve
 from app.store import connect
 
@@ -34,7 +34,7 @@ def diagnose_alert(request: AlertRequest) -> Answer:
     start = time.perf_counter()
     settings = load_settings()
     try:
-        context = collect_context(request.service)
+        context = remove_startup_warnings(collect_context(request.service))
     except ContextError as error:
         # Still answer: with no live evidence the result can only be "unclear".
         log.warning("no live context: %s", error)

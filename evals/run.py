@@ -17,6 +17,7 @@ from pathlib import Path
 
 from app.assistant import Answer, AssistantError, diagnose
 from app.config import load_settings
+from app.context import remove_startup_warnings
 from app.retrieval import MODES, build_query, retrieve
 from app.store import connect
 
@@ -178,7 +179,7 @@ def main() -> None:
     results: list[CaseResult] = []
     with connect(settings.database_url) as conn:
         for case in cases:
-            context = load_context(case, FOLDER / "contexts")
+            context = remove_startup_warnings(load_context(case, FOLDER / "contexts"))
             found = retrieve(conn, build_query(case.alert, context), args.mode)
             result = CaseResult(case.id, case.kind, [r.doc_id for r in found[:TOP_K]])
             if case.expected_document:

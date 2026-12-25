@@ -88,3 +88,19 @@ Each entry: what I chose, what I considered, and why.
 - **Why:** 8 of the 13 wrong answers blamed start-up warnings, and 2 answers ran out of time.
   One run takes about an hour, so I tested them together. The score shows whether they
   help together, not which one helped most.
+
+## 2026-12-26: Remove start-up readiness warnings in code
+
+- **Chose:** drop a readiness warning if it was last seen within 30 seconds of the pod
+  starting and the pod is not unready now.
+- **Considered:** only telling the model to ignore them. I tried that first, and it still
+  used them as evidence in all 8 of the wrong trick cases where they were visible.
+- **Why:** the model does not reliably follow the instruction, but code always does.
+  Known cost: in fault 7 (CPU throttling) it also hides warnings that were a real clue.
+
+## 2026-12-26: Aim for 15 faults before 30
+
+- **Chose:** finish the whole project with 15 faults, then grow towards 30 if there is time.
+- **Considered:** going straight to 30.
+- **Why:** a complete, measured project is worth more than a larger unfinished one. The 5
+  new faults also test the assistant on cases that did not influence the prompt.
