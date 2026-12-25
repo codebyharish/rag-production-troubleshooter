@@ -104,3 +104,13 @@ Each entry: what I chose, what I considered, and why.
 - **Considered:** going straight to 30.
 - **Why:** a complete, measured project is worth more than a larger unfinished one. The 5
   new faults also test the assistant on cases that did not influence the prompt.
+
+## 2026-12-26: The model lists evidence before it decides
+
+- **Chose:** put the evidence first in the answer format, make the model mark each line as
+  "problem" or "normal", and let code change the answer to "unclear" if no live line
+  shows a problem.
+- **Considered:** more prompt text asking the model to abstain, which had not worked.
+- **Why:** the model named a cause in 8 of 10 trick cases, often quoting lines that show
+  a healthy pod. It writes in the order of the format, so before this change it gave
+  its verdict before it had looked at any evidence.

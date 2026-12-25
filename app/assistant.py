@@ -33,6 +33,9 @@ they are not the cause of the alert.
 component causes it. Do not only name a document or an error code.
 - Cite a source id for every piece of evidence and every step. Copy each evidence \
 quote exactly from the source it cites.
+- For each piece of evidence, set shows to "problem" if the line itself reports an \
+error, a failure or a wrong value. Set it to "normal" if it describes something that \
+works. A normal line cannot support a cause.
 - Set verdict to "diagnosed" only if the live context supports one specific cause. \
 If the evidence is weak, missing or conflicting, set verdict to "unclear", set \
 confidence to "low", and list in missing_information what would settle it.
@@ -47,6 +50,7 @@ class Evidence(BaseModel):
     source_id: str
     quote: str
     explanation: str
+    shows: Literal["problem", "normal"]
 
 
 class NextStep(BaseModel):
@@ -61,14 +65,16 @@ class SuggestedCommand(BaseModel):
 
 
 class Diagnosis(BaseModel):
-    verdict: Literal["diagnosed", "unclear"]
-    likely_cause: str
-    confidence: Literal["high", "medium", "low"]
+    """The model writes the fields in this order, so it has to look before it decides."""
+
     # The limits are part of the schema, so Ollama stops the model from writing endless lists.
     evidence: list[Evidence] = Field(max_length=4)
+    missing_information: list[str] = Field(max_length=3)
+    likely_cause: str
+    verdict: Literal["diagnosed", "unclear"]
+    confidence: Literal["high", "medium", "low"]
     next_steps: list[NextStep] = Field(max_length=3)
     commands: list[SuggestedCommand] = Field(max_length=3)
-    missing_information: list[str] = Field(max_length=3)
 
 
 @dataclass(frozen=True)
@@ -150,9 +156,11 @@ def check_citations(
     if len(steps) < len(diagnosis.next_steps):
         warnings.append("removed next steps that cite an unknown source")
     changes: dict[str, object] = {"evidence": evidence, "next_steps": steps}
-    has_live_evidence = any(item.source_id.startswith("C") for item in evidence)
-    if diagnosis.verdict == "diagnosed" and not has_live_evidence:
-        warnings.append("changed to unclear: no valid evidence from the live context")
+    has_live_problem = any(
+        item.source_id.startswith("C") and item.shows == "problem" for item in evidence
+    )
+    if diagnosis.verdict == "diagnosed" and not has_live_problem:
+        warnings.append("changed to unclear: no live evidence that shows a problem")
         changes |= {
             "verdict": "unclear",
             "confidence": "low",

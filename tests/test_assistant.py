@@ -12,10 +12,12 @@ DOCUMENT = SearchResult(1, "runbooks/demo", "Demo", "Replace the widget.",
                         {"date": "2026-01-01", "service": "demo"}, 0.5)
 
 
-def make_diagnosis(source: str = "C1", quote: str = "widget is broken") -> Diagnosis:
+def make_diagnosis(
+    source: str = "C1", quote: str = "widget is broken", shows: str = "problem"
+) -> Diagnosis:
     return Diagnosis(
         verdict="diagnosed", likely_cause="broken widget", confidence="high",
-        evidence=[Evidence(source_id=source, quote=quote, explanation="")],
+        evidence=[Evidence(source_id=source, quote=quote, explanation="", shows=shows)],
         next_steps=[NextStep(action="replace it", source_id="K1")],
         commands=[], missing_information=[],
     )
@@ -60,6 +62,18 @@ def test_no_live_evidence_becomes_unclear(source, quote):
     assert answer.diagnosis.verdict == "unclear"
     assert answer.diagnosis.confidence == "low"
     assert answer.diagnosis.missing_information
+
+
+def test_normal_evidence_cannot_support_a_diagnosis():
+    diagnosis = make_diagnosis(shows="normal")
+    answer = run(FakeClient(diagnosis.model_dump_json()))
+    assert answer.diagnosis.verdict == "unclear"
+    assert len(answer.diagnosis.evidence) == 1
+
+
+def test_model_writes_evidence_before_the_verdict():
+    fields = list(assistant.build_request("m", "p")["format"]["properties"])
+    assert fields.index("evidence") < fields.index("verdict")
 
 
 def test_cut_off_answer_is_an_error():
