@@ -1,5 +1,6 @@
 import pytest
 
+from app.assistant import Answer, Diagnosis, Usage
 from evals import run
 from evals.run import Case, CaseResult
 
@@ -66,3 +67,14 @@ def test_unknown_hidden_section_is_rejected():
 @pytest.mark.parametrize("case", run.load_cases(run.FOLDER / "cases"), ids=lambda case: case.id)
 def test_every_case_has_a_recording(case):
     assert run.load_context(case, run.FOLDER / "contexts")
+
+
+def test_full_answer_is_saved():
+    diagnosis = Diagnosis(verdict="unclear", likely_cause="not known", confidence="low",
+                          evidence=[], next_steps=[], commands=[], missing_information=["logs"])
+    answer = Answer(diagnosis, {}, ["a warning"], 0, Usage("test-model", 1, 1, 1.0, 0.0))
+    result = CaseResult("b", "trick", [])
+    run.record_answer(result, TRICK, answer)
+    assert result.outcome == "correct"
+    assert result.answer["missing_information"] == ["logs"]
+    assert result.warnings == ["a warning"]

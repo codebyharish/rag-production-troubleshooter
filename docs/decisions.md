@@ -79,3 +79,12 @@ Each entry: what I chose, what I considered, and why.
 - **Why:** no key, no fee, and cluster logs never leave the PC. A 4B model is the size
   that fits a 4 GB graphics card. The cost is a weaker model, so I expect more wrong
   answers than from a large hosted one. The evaluation has to show how it does.
+
+## 2026-12-26: First prompt change after the baseline
+
+- **Chose:** three changes in one run: explain that start-up readiness warnings are normal,
+  ask for the cause as a full sentence, and limit the length of the answer.
+- **Considered:** testing each change alone, which is more precise.
+- **Why:** 8 of the 13 wrong answers blamed start-up warnings, and 2 answers ran out of time.
+  One run takes about an hour, so I tested them together. The score shows whether they
+  help together, not which one helped most.

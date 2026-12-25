@@ -11,7 +11,7 @@ import argparse
 import json
 import statistics
 import tomllib
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -50,6 +50,8 @@ class CaseResult:
     latency_seconds: float | None = None
     cost_usd: float | None = None
     error: str = ""
+    answer: dict | None = None  # the full diagnosis after the citation check
+    warnings: list[str] = field(default_factory=list)
 
 
 def parse_case(data: dict, name: str) -> Case:
@@ -105,6 +107,8 @@ def judge(case: Case, verdict: str, likely_cause: str) -> str:
 def record_answer(result: CaseResult, case: Case, answer: Answer) -> None:
     result.outcome = judge(case, answer.diagnosis.verdict, answer.diagnosis.likely_cause)
     result.likely_cause = answer.diagnosis.likely_cause
+    result.answer = answer.diagnosis.model_dump()
+    result.warnings = answer.warnings
     result.evidence_kept = len(answer.diagnosis.evidence)
     result.evidence_rejected = answer.rejected_evidence
     result.latency_seconds = answer.usage.latency_seconds

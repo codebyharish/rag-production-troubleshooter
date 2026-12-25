@@ -9,7 +9,7 @@ from functools import lru_cache
 from typing import Literal
 
 import httpx
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from app.store import SearchResult
 
@@ -17,7 +17,7 @@ log = logging.getLogger("assistant")
 
 # Room for the prompt and the answer together, in tokens. More room needs more memory.
 CONTEXT_TOKENS = 16_384
-MAX_ANSWER_TOKENS = 3_000
+MAX_ANSWER_TOKENS = 1_500
 
 SYSTEM_PROMPT = """\
 You help an on-call engineer find the cause of a production alert.
@@ -27,12 +27,17 @@ You receive an alert, live context lines (ids like C1) and knowledge documents \
 
 - Decide what the live context shows first, then use the documents to explain it. \
 Documents can be outdated, vague or about a different problem.
+- Readiness probe warnings are normal while a pod starts. If that pod is ready now, \
+they are not the cause of the alert.
+- Write likely_cause as one full sentence: what is wrong, and which setting, change or \
+component causes it. Do not only name a document or an error code.
 - Cite a source id for every piece of evidence and every step. Copy each evidence \
 quote exactly from the source it cites.
 - Set verdict to "diagnosed" only if the live context supports one specific cause. \
 If the evidence is weak, missing or conflicting, set verdict to "unclear", set \
 confidence to "low", and list in missing_information what would settle it.
 - Rank next steps with the most useful first.
+- Be brief. Write one short sentence in each text field and never repeat yourself.
 - You cannot run commands. Suggest them for the engineer. Mark a command "safe" only \
 if it just reads information, otherwise "needs care".
 """
@@ -59,10 +64,11 @@ class Diagnosis(BaseModel):
     verdict: Literal["diagnosed", "unclear"]
     likely_cause: str
     confidence: Literal["high", "medium", "low"]
-    evidence: list[Evidence]
-    next_steps: list[NextStep]
-    commands: list[SuggestedCommand]
-    missing_information: list[str]
+    # The limits are part of the schema, so Ollama stops the model from writing endless lists.
+    evidence: list[Evidence] = Field(max_length=4)
+    next_steps: list[NextStep] = Field(max_length=3)
+    commands: list[SuggestedCommand] = Field(max_length=3)
+    missing_information: list[str] = Field(max_length=3)
 
 
 @dataclass(frozen=True)

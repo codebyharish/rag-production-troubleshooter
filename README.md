@@ -10,9 +10,9 @@ every claim. When the evidence is weak, it answers "unclear" instead of guessing
 ## Status
 
 In development. The demo shop, fault injection, search, assistant and scoring
-script are in place, with draft runbooks and test cases for the first 10 faults.
-Search has been scored, see [evals/results.md](evals/results.md). The diagnoses have
-**not been evaluated yet**.
+script are in place, with draft runbooks for the first 10 faults and 20 test cases:
+10 faults, and 10 trick cases where the right answer is "unclear". Every score so far,
+good or bad, is in [evals/results.md](evals/results.md).
 
 ## How it works
 
