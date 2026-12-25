@@ -10,3 +10,5 @@ One row per run, including runs that got worse.
 | 2026-12-25 | first full run: qwen3:4b, embeddings only | vector | qwen3:4b | 8/10 (80%) | 3/10 (30%) | 65/71 (92%) | 8/10 (80%) | 2/20 (10%) | 119.1s | $0.0000 | [run](runs/20261225-192312-vector.json) |
 | 2026-12-25 | prompt: explain start-up warnings, full-sentence cause, shorter answers | vector | qwen3:4b | 8/10 (80%) | 7/10 (70%) | 68/75 (91%) | 9/10 (90%) | 0/20 (0%) | 126.7s | $0.0000 | [run](runs/20261225-201852-vector.json) |
 | 2026-12-25 | remove start-up readiness warnings in code | vector | qwen3:4b | 8/10 (80%) | 7/10 (70%) | 62/72 (86%) | 9/10 (90%) | 0/20 (0%) | 113.1s | $0.0000 | [run](runs/20261225-210124-vector.json) |
+| 2026-12-25 | 15 faults and 15 runbooks | hybrid | - | 12/15 (80%) | - | - | - | - | - | - | [run](runs/20261225-210808-hybrid.json) |
+| 2026-12-25 | 15 faults and 15 runbooks | rerank | - | 11/15 (73%) | - | - | - | - | - | - | [run](runs/20261225-210829-rerank.json) |

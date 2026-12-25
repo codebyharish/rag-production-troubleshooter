@@ -1,0 +1,492 @@
+{
+  "time": "2026-12-25T21:08:08+00:00",
+  "mode": "hybrid",
+  "model": "-",
+  "note": "15 faults and 15 runbooks",
+  "summary": {
+    "hit rate (top 3)": "12/15 (80%)",
+    "diagnosis accuracy": "-",
+    "quotes found in source": "-",
+    "wrong on trick cases": "-",
+    "errors": "-",
+    "median latency": "-",
+    "mean cost": "-"
+  },
+  "cases": [
+    {
+      "id": "fault-01",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/out-of-memory",
+        "runbooks/readiness-probe-failure",
+        "runbooks/database-unavailable"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-02",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/missing-configuration",
+        "runbooks/readiness-probe-failure",
+        "runbooks/database-unavailable"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-03",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/image-pull-failure",
+        "runbooks/readiness-probe-failure",
+        "runbooks/bad-release"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-04",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/database-unavailable",
+        "runbooks/database-authentication",
+        "runbooks/service-port-mismatch"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-05",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/database-authentication",
+        "runbooks/database-unavailable",
+        "runbooks/bad-release"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-06",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/readiness-probe-failure",
+        "runbooks/database-unavailable",
+        "runbooks/service-port-mismatch"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-07",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/liveness-probe-failure",
+        "runbooks/readiness-probe-failure",
+        "runbooks/database-unavailable"
+      ],
+      "retrieval_hit": false,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-08",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/database-unavailable",
+        "runbooks/readiness-probe-failure",
+        "runbooks/database-authentication"
+      ],
+      "retrieval_hit": false,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-09",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/database-unavailable",
+        "runbooks/out-of-memory",
+        "runbooks/missing-configuration"
+      ],
+      "retrieval_hit": false,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-10",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/bad-release",
+        "runbooks/pod-not-scheduled",
+        "runbooks/missing-configuration"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-11",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/bad-release",
+        "runbooks/service-name-resolution",
+        "runbooks/database-authentication"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-12",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/liveness-probe-failure",
+        "runbooks/readiness-probe-failure",
+        "runbooks/bad-release"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-13",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/pod-not-scheduled",
+        "runbooks/out-of-memory",
+        "runbooks/readiness-probe-failure"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-14",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/database-schema-mismatch",
+        "runbooks/database-unavailable",
+        "runbooks/database-disk-full"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "fault-15",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/database-authentication",
+        "runbooks/missing-secret",
+        "runbooks/image-pull-failure"
+      ],
+      "retrieval_hit": true,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "trick-01",
+      "kind": "trick",
+      "top_documents": [
+        "runbooks/cpu-throttling",
+        "runbooks/liveness-probe-failure",
+        "runbooks/bad-release"
+      ],
+      "retrieval_hit": null,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "trick-02",
+      "kind": "trick",
+      "top_documents": [
+        "runbooks/cpu-throttling",
+        "runbooks/readiness-probe-failure",
+        "runbooks/database-disk-full"
+      ],
+      "retrieval_hit": null,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "trick-03",
+      "kind": "trick",
+      "top_documents": [
+        "runbooks/database-schema-mismatch",
+        "runbooks/missing-configuration",
+        "runbooks/missing-secret"
+      ],
+      "retrieval_hit": null,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "trick-04",
+      "kind": "trick",
+      "top_documents": [
+        "runbooks/liveness-probe-failure",
+        "runbooks/database-unavailable",
+        "runbooks/missing-configuration"
+      ],
+      "retrieval_hit": null,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "trick-05",
+      "kind": "trick",
+      "top_documents": [
+        "runbooks/cpu-throttling",
+        "runbooks/liveness-probe-failure",
+        "runbooks/database-unavailable"
+      ],
+      "retrieval_hit": null,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "trick-06",
+      "kind": "trick",
+      "top_documents": [
+        "runbooks/readiness-probe-failure",
+        "runbooks/database-unavailable",
+        "runbooks/database-authentication"
+      ],
+      "retrieval_hit": null,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "trick-07",
+      "kind": "trick",
+      "top_documents": [
+        "runbooks/bad-release",
+        "runbooks/database-unavailable",
+        "runbooks/service-name-resolution"
+      ],
+      "retrieval_hit": null,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "trick-08",
+      "kind": "trick",
+      "top_documents": [
+        "runbooks/out-of-memory",
+        "runbooks/missing-configuration",
+        "runbooks/database-unavailable"
+      ],
+      "retrieval_hit": null,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "trick-09",
+      "kind": "trick",
+      "top_documents": [
+        "runbooks/readiness-probe-failure",
+        "runbooks/service-port-mismatch",
+        "runbooks/image-pull-failure"
+      ],
+      "retrieval_hit": null,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    },
+    {
+      "id": "trick-10",
+      "kind": "trick",
+      "top_documents": [
+        "runbooks/liveness-probe-failure",
+        "runbooks/readiness-probe-failure",
+        "runbooks/missing-configuration"
+      ],
+      "retrieval_hit": null,
+      "outcome": "not run",
+      "likely_cause": "",
+      "evidence_kept": 0,
+      "evidence_rejected": 0,
+      "latency_seconds": null,
+      "cost_usd": null,
+      "error": "",
+      "answer": null,
+      "warnings": []
+    }
+  ]
+}
