@@ -96,6 +96,9 @@ python -m evals.run --mode vector --retrieval-only --note "baseline"
 python -m evals.run --mode vector --note "baseline"
 ```
 
+A full run takes the local model a long time. If it is interrupted, repeat the same
+command with `--resume` to continue where it stopped.
+
 | Metric | How it is measured |
 |---|---|
 | Retrieval hit rate | The expected document is in the top 3 |

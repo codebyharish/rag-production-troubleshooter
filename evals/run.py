@@ -5,9 +5,11 @@ Usage:
     python -m evals.run --mode vector --note "baseline"
 
 Without --retrieval-only every case makes one call to the local model, which is slow.
+If a run is interrupted, repeat the same command with --resume to continue it.
 """
 
 import argparse
+import hashlib
 import json
 import statistics
 import tomllib
@@ -16,13 +18,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from app.assistant import Answer, AssistantError, diagnose
-from app.config import load_settings
+from app.config import ROOT, load_settings
 from app.context import remove_startup_warnings
 from app.retrieval import MODES, build_query, retrieve
 from app.store import connect
 
 FOLDER = Path(__file__).parent
 TOP_K = 3
+PROGRESS = ROOT / ".cache" / "eval-progress.jsonl"
 SECTIONS = frozenset({"pods", "logs", "events", "deploys"})
 
 
@@ -92,6 +95,25 @@ def load_context(case: Case, folder: Path) -> dict[str, list[str]]:
     recording = json.loads((folder / case.context).read_text(encoding="utf-8"))
     sections = recording["contexts"][case.service]
     return {name: [] if name in case.hide else lines for name, lines in sections.items()}
+
+
+def fingerprint(*options: object) -> str:
+    """Identify a run by its options and every file that can change its answers."""
+    digest = hashlib.sha256(repr(options).encode())
+    for folder, pattern in (("app", "*.py"), ("knowledge", "**/*.md"), ("evals", "c*/*")):
+        for path in sorted((ROOT / folder).glob(pattern)):
+            digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+def load_progress(path: Path, key: str) -> dict[str, CaseResult]:
+    """Finished cases of an interrupted run, but only if nothing has changed since."""
+    if not path.exists():
+        return {}
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    if not rows or rows[0] != {"key": key}:
+        raise SystemExit("Cannot resume: the options, code, cases or documents have changed.")
+    return {row["id"]: CaseResult(**row) for row in rows[1:]}
 
 
 def judge(case: Case, verdict: str, likely_cause: str) -> str:
@@ -170,15 +192,24 @@ def main() -> None:
     parser.add_argument("--mode", choices=MODES, required=True)
     parser.add_argument("--note", required=True, help="what changed since the last run")
     parser.add_argument("--retrieval-only", action="store_true")
+    parser.add_argument("--resume", action="store_true", help="continue an interrupted run")
     args = parser.parse_args()
 
     cases = load_cases(FOLDER / "cases")
     if not cases:
         raise SystemExit("No cases yet. Copy evals/cases/_template.toml to write one.")
     settings = load_settings()
+    key = fingerprint(args.mode, args.note, args.retrieval_only, settings.model)
+    done = load_progress(PROGRESS, key) if args.resume else {}
+    if not done:
+        PROGRESS.parent.mkdir(exist_ok=True)
+        PROGRESS.write_text(json.dumps({"key": key}) + "\n", encoding="utf-8")
     results: list[CaseResult] = []
     with connect(settings.database_url) as conn:
         for case in cases:
+            if case.id in done:
+                results.append(done[case.id])
+                continue
             context = remove_startup_warnings(load_context(case, FOLDER / "contexts"))
             found = retrieve(conn, build_query(case.alert, context), args.mode)
             result = CaseResult(case.id, case.kind, [r.doc_id for r in found[:TOP_K]])
@@ -191,10 +222,13 @@ def main() -> None:
                                                          settings.model))
                 except AssistantError as error:
                     result.outcome, result.error = "error", str(error)
+            with PROGRESS.open("a", encoding="utf-8") as file:
+                file.write(json.dumps(asdict(result)) + "\n")
             print(f"{case.id}: hit={result.retrieval_hit} outcome={result.outcome}")
     summary = summarise(results)
     path = save(results, summary, args.mode,
                 "-" if args.retrieval_only else settings.model, args.note)
+    PROGRESS.unlink()
     for name, value in summary.items():
         print(f"{name:24} {value}")
     print(f"Saved {path}")

@@ -78,3 +78,16 @@ def test_full_answer_is_saved():
     assert result.outcome == "correct"
     assert result.answer["missing_information"] == ["logs"]
     assert result.warnings == ["a warning"]
+
+
+def test_progress_is_kept_only_for_the_same_run(tmp_path):
+    path = tmp_path / "progress.jsonl"
+    result = CaseResult("a", "fault", ["doc"], True, "correct")
+    path.write_text(f'{{"key": "same"}}\n{run.json.dumps(run.asdict(result))}\n', encoding="utf-8")
+    assert run.load_progress(path, "same") == {"a": result}
+    with pytest.raises(SystemExit, match="changed"):
+        run.load_progress(path, "different")
+
+
+def test_no_progress_file_means_a_fresh_start(tmp_path):
+    assert run.load_progress(tmp_path / "missing.jsonl", "key") == {}
