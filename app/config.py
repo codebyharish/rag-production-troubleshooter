@@ -32,5 +32,5 @@ def load_settings() -> Settings:
     return Settings(
         database_url=database_url,
         model=os.environ.get("LLM_MODEL", "qwen3:4b"),
-        retrieval_mode=os.environ.get("RETRIEVAL_MODE", "vector"),
+        retrieval_mode=os.environ.get("RETRIEVAL_MODE", "hybrid"),
     )

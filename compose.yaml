@@ -23,7 +23,7 @@ services:
       # Ollama runs on the PC itself, outside Docker.
       OLLAMA_URL: http://host.docker.internal:11434
       LLM_MODEL: ${LLM_MODEL:-qwen3:4b}
-      RETRIEVAL_MODE: ${RETRIEVAL_MODE:-vector}
+      RETRIEVAL_MODE: ${RETRIEVAL_MODE:-hybrid}
       KUBECONFIG: /srv/reader-kubeconfig.json
       KUBE_CONTEXT: reader
     volumes:

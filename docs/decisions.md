@@ -122,3 +122,12 @@ Each entry: what I chose, what I considered, and why.
 - **Why:** with it in front of the verdict, no trick case fooled the model (0 of 10), but it
   also said "unclear" for 12 of 15 real faults, often next to a correct cause. It had listed
   something as missing in all 25 cases. The order of the fields changes the answer.
+
+## 2026-12-26: Hybrid search once incidents and postmortems are added
+
+- **Chose:** hybrid search as the default.
+- **Considered:** vector search, and hybrid search with reranking.
+- **Why:** with runbooks only, vector and hybrid both had the right runbook in the top 3 for
+  12 of 15 faults. After adding 5 incidents and 3 postmortems, vector dropped to 8, reranking
+  to 9, and hybrid only to 11. The model reads the top 5, where hybrid had it for all 15.
+  The measure only counts runbooks, so a helpful past incident still counts as a miss.
