@@ -31,11 +31,20 @@
   #examples button { display: block; width: 100%; text-align: left; padding: 8px 0; font: inherit; font-size: 14px; color: var(--link); background: none; border: 0; border-top: 1px solid var(--rule); cursor: pointer; }
   #examples button:hover { text-decoration: underline; }
 
+  #status { margin: 0; }
+  #status:not(:empty) { margin-bottom: 20px; }
   .command { white-space: nowrap; }
 
   h2 { font-size: 20px; margin: 0 0 8px; }
   .intro { max-width: 640px; }
-  .intro ol { padding-left: 20px; }
+  .intro h2 { margin-top: 28px; }
+  .intro h2:first-child { margin-top: 0; }
+  .intro p { margin: 0 0 12px; }
+  .intro table { border-collapse: collapse; width: 100%; margin-bottom: 12px; }
+  .intro th, .intro td { padding: 6px 0; border-top: 1px solid var(--rule); text-align: left; }
+  .intro tr:last-child > * { border-bottom: 1px solid var(--rule); }
+  .intro th { width: 110px; }
+  .intro ol { padding-left: 20px; margin: 0 0 12px; }
   .intro li { margin-bottom: 10px; }
   .banner { padding: 9px 14px; color: #fff; font-weight: 600; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; }
   .banner span + span { font-weight: 400; }
@@ -62,7 +71,7 @@
 <body>
 <header>
   <h1>Production troubleshooter</h1>
-  <p>Finds the likely cause of an alert in ShopLite, a simulated online shop.</p>
+  <p>Finds out why the ShopLite online shop is broken.</p>
   <a href="/docs">API</a>
 </header>
 <div class="layout">
@@ -85,7 +94,19 @@
   <main>
     <p id="status" role="status"></p>
     <section class="intro" id="intro">
-      <h2>What happens when you ask</h2>
+      <h2>What this website does</h2>
+      <p>When an online shop breaks, an engineer has to read logs and documents to find out why. This website does that first search. You describe the problem, and it tells you <b>the most likely cause, the proof, and what to check next</b>. If the proof is too weak, it says "unclear".</p>
+
+      <h2>What ShopLite is</h2>
+      <p>ShopLite is a small practice shop, built only for this project. It is not a real company. Customers can look at products, fill a cart and check out. It runs on Kubernetes and has three parts:</p>
+      <table>
+        <tr><th scope="row">web</th><td>The shop pages and the cart</td></tr>
+        <tr><th scope="row">payments</th><td>Takes the order at checkout</td></tr>
+        <tr><th scope="row">db</th><td>The database that stores the orders</td></tr>
+      </table>
+      <p>The shop is broken on purpose, in one of 15 ways, to test whether this website finds the cause. <a href="http://localhost:8080">Open the shop</a></p>
+
+      <h2>How it finds the cause</h2>
       <ol>
         <li><b>Read the cluster.</b> Pod status, logs, events and recent deploys are collected from Kubernetes, with read-only access.</li>
         <li><b>Search the documents.</b> Runbooks, past incidents and postmortems that match the alert are found by meaning and by keyword.</li>
