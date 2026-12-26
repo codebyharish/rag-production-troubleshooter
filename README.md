@@ -9,10 +9,25 @@ every claim. When the evidence is weak, it answers "unclear" instead of guessing
 
 ## Status
 
-In development. The demo shop, fault injection, search, assistant and scoring
-script are in place, with draft runbooks for the first 10 faults and 20 test cases:
-10 faults, and 10 trick cases where the right answer is "unclear". Every score so far,
-good or bad, is in [evals/results.md](evals/results.md).
+A complete first version with 15 faults. It is scored on 25 cases: the 15 faults, and 10
+trick cases where the right answer is "unclear". The model runs locally, with no API cost.
+
+## Results
+
+On the same 20 cases, 10 faults and 10 trick cases:
+
+| | Baseline | Current version |
+|---|---|---|
+| Correct cause | 3/10 | 5/10 |
+| Fooled by a trick case (lower is better) | 8/10 | 0/10 |
+| Confident mistakes (lower is better) | 13 of 20 | 3 of 20 |
+| Right runbook in the top 3 | 8/10 | 7/10 |
+| Typical time per answer | 119 s | 110 s |
+
+On the 5 faults added later, the current version finds 4 of 5 causes, so 9 of 15 in total.
+Its biggest gain is knowing when not to answer. It still misses real faults, and the
+scoring has limits: read [what fails and why](docs/failures.md). Every run, good or bad, is
+in [evals/results.md](evals/results.md).
 
 ## How it works
 
@@ -64,6 +79,10 @@ python -m faults reset
 
 ### Run the assistant
 
+With a 4 GB graphics card and 16 GB of memory, Ollama needed two settings here. Set them as
+environment variables and restart Ollama: `OLLAMA_FLASH_ATTENTION=0` (it crashed without
+it) and `LLAMA_ARG_CACHE_RAM=0` (stops it from keeping old prompts in memory).
+
 Copy `.env.example` to `.env`, then set a database password. The model runs on your
 own PC, so there is no API key and no fee.
 
@@ -93,7 +112,7 @@ once per fault, so runs are repeatable.
 ```powershell
 python -m evals.capture 1 2 3
 python -m evals.run --mode vector --retrieval-only --note "baseline"
-python -m evals.run --mode vector --note "baseline"
+python -m evals.run --mode hybrid --note "what changed"
 ```
 
 A full run takes the local model a long time. If it is interrupted, repeat the same

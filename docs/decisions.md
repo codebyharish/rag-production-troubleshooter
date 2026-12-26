@@ -131,3 +131,11 @@ Each entry: what I chose, what I considered, and why.
   12 of 15 faults. After adding 5 incidents and 3 postmortems, vector dropped to 8, reranking
   to 9, and hybrid only to 11. The model reads the top 5, where hybrid had it for all 15.
   The measure only counts runbooks, so a helpful past incident still counts as a miss.
+
+## 2026-12-26: Keep the cautious version as the current one
+
+- **Chose:** the version from run 7: 9 of 15 causes, fooled by 0 of 10 trick cases.
+- **Considered:** run 4, with 14 of 15 causes but fooled by 8 of 10; run 6, with 11 and 2.
+- **Why:** run 4 made 9 confident mistakes in 25 cases and run 7 made 3. A confident wrong
+  answer sends the engineer the wrong way, while "unclear" only costs time. Run 6 is close,
+  but run 7 is the full system with incidents and postmortems.
