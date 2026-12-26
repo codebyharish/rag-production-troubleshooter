@@ -2,26 +2,31 @@
 
 Usage:
     python -m evals.run --mode vector --retrieval-only --note "baseline"
-    python -m evals.run --mode vector --note "baseline" --max-cost 1.00
+    python -m evals.run --mode vector --note "baseline"
 
-Without --retrieval-only every case makes one paid model call.
+Without --retrieval-only every case makes one call to the local model, which is slow.
+If a run is interrupted, repeat the same command with --resume to continue it.
 """
 
 import argparse
+import hashlib
 import json
 import statistics
 import tomllib
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
 from app.assistant import Answer, AssistantError, diagnose
-from app.config import load_settings
+from app.config import ROOT, load_settings
+from app.context import remove_startup_warnings
 from app.retrieval import MODES, build_query, retrieve
 from app.store import connect
 
 FOLDER = Path(__file__).parent
 TOP_K = 3
+PROGRESS = ROOT / ".cache" / "eval-progress.jsonl"
+SECTIONS = frozenset({"pods", "logs", "events", "deploys"})
 
 
 @dataclass(frozen=True)
@@ -33,6 +38,7 @@ class Case:
     context: str
     expected_document: str = ""
     must_mention: tuple[tuple[str, ...], ...] = ()
+    hide: tuple[str, ...] = ()  # context sections to remove, as if they were not available
 
 
 @dataclass
@@ -48,6 +54,8 @@ class CaseResult:
     latency_seconds: float | None = None
     cost_usd: float | None = None
     error: str = ""
+    answer: dict | None = None  # the full diagnosis after the citation check
+    warnings: list[str] = field(default_factory=list)
 
 
 def parse_case(data: dict, name: str) -> Case:
@@ -63,9 +71,12 @@ def parse_case(data: dict, name: str) -> Case:
         not data.get("expected_document") or not groups or not all(groups)
     ):
         raise ValueError(f"{name}: fault cases need expected_document and must_mention")
+    hide = tuple(data.get("hide", []))
+    if not SECTIONS.issuperset(hide):
+        raise ValueError(f"{name}: hide can only contain {sorted(SECTIONS)}")
     return Case(
         data["id"], data["kind"], data["service"], data["alert"], data["context"],
-        data.get("expected_document", ""), groups,
+        data.get("expected_document", ""), groups, hide,
     )
 
 
@@ -77,6 +88,32 @@ def load_cases(folder: Path) -> list[Case]:
     if len({case.id for case in cases}) != len(cases):
         raise ValueError("two cases have the same id")
     return cases
+
+
+def load_context(case: Case, folder: Path) -> dict[str, list[str]]:
+    """Read the recording as one service sees it, without the sections the case hides."""
+    recording = json.loads((folder / case.context).read_text(encoding="utf-8"))
+    sections = recording["contexts"][case.service]
+    return {name: [] if name in case.hide else lines for name, lines in sections.items()}
+
+
+def fingerprint(*options: object) -> str:
+    """Identify a run by its options and every file that can change its answers."""
+    digest = hashlib.sha256(repr(options).encode())
+    for folder, pattern in (("app", "*.py"), ("knowledge", "**/*.md"), ("evals", "c*/*")):
+        for path in sorted((ROOT / folder).glob(pattern)):
+            digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+def load_progress(path: Path, key: str) -> dict[str, CaseResult]:
+    """Finished cases of an interrupted run, but only if nothing has changed since."""
+    if not path.exists():
+        return {}
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    if not rows or rows[0] != {"key": key}:
+        raise SystemExit("Cannot resume: the options, code, cases or documents have changed.")
+    return {row["id"]: CaseResult(**row) for row in rows[1:]}
 
 
 def judge(case: Case, verdict: str, likely_cause: str) -> str:
@@ -93,6 +130,8 @@ def judge(case: Case, verdict: str, likely_cause: str) -> str:
 def record_answer(result: CaseResult, case: Case, answer: Answer) -> None:
     result.outcome = judge(case, answer.diagnosis.verdict, answer.diagnosis.likely_cause)
     result.likely_cause = answer.diagnosis.likely_cause
+    result.answer = answer.diagnosis.model_dump()
+    result.warnings = answer.warnings
     result.evidence_kept = len(answer.diagnosis.evidence)
     result.evidence_rejected = answer.rejected_evidence
     result.latency_seconds = answer.usage.latency_seconds
@@ -153,40 +192,43 @@ def main() -> None:
     parser.add_argument("--mode", choices=MODES, required=True)
     parser.add_argument("--note", required=True, help="what changed since the last run")
     parser.add_argument("--retrieval-only", action="store_true")
-    parser.add_argument("--max-cost", type=float, default=1.0, help="stop after this many USD")
+    parser.add_argument("--resume", action="store_true", help="continue an interrupted run")
     args = parser.parse_args()
 
     cases = load_cases(FOLDER / "cases")
     if not cases:
         raise SystemExit("No cases yet. Copy evals/cases/_template.toml to write one.")
     settings = load_settings()
+    key = fingerprint(args.mode, args.note, args.retrieval_only, settings.model)
+    done = load_progress(PROGRESS, key) if args.resume else {}
+    if not done:
+        PROGRESS.parent.mkdir(exist_ok=True)
+        PROGRESS.write_text(json.dumps({"key": key}) + "\n", encoding="utf-8")
     results: list[CaseResult] = []
-    spent = 0.0
     with connect(settings.database_url) as conn:
         for case in cases:
-            recording = json.loads(
-                (FOLDER / "contexts" / case.context).read_text(encoding="utf-8")
-            )
-            context = recording["contexts"][case.service]
+            if case.id in done:
+                results.append(done[case.id])
+                continue
+            context = remove_startup_warnings(load_context(case, FOLDER / "contexts"))
             found = retrieve(conn, build_query(case.alert, context), args.mode)
             result = CaseResult(case.id, case.kind, [r.doc_id for r in found[:TOP_K]])
             if case.expected_document:
                 result.retrieval_hit = case.expected_document in result.top_documents
             results.append(result)
             if not args.retrieval_only:
-                if spent >= args.max_cost:
-                    raise SystemExit(f"Stopped at ${spent:.2f}. Nothing saved: partial scores "
-                                     "are misleading. Raise --max-cost to run every case.")
                 try:
                     record_answer(result, case, diagnose(case.alert, context, found,
                                                          settings.model))
-                    spent += result.cost_usd or 0
                 except AssistantError as error:
                     result.outcome, result.error = "error", str(error)
+            with PROGRESS.open("a", encoding="utf-8") as file:
+                file.write(json.dumps(asdict(result)) + "\n")
             print(f"{case.id}: hit={result.retrieval_hit} outcome={result.outcome}")
     summary = summarise(results)
     path = save(results, summary, args.mode,
                 "-" if args.retrieval_only else settings.model, args.note)
+    PROGRESS.unlink()
     for name, value in summary.items():
         print(f"{name:24} {value}")
     print(f"Saved {path}")

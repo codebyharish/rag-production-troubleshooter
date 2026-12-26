@@ -1,0 +1,11 @@
+id = "fault-15"
+kind = "fault"
+service = "payments"
+alert = "The new payments pod is not starting after a configuration change, and checkouts fail."
+context = "fault-15.json"
+
+expected_document = "runbooks/missing-secret"
+must_mention = [["secret"], ["missing", "not found", "not exist", "nonexistent", "non-existent"]]
+
+correct_cause = "The payments pod refers to a secret that does not exist, so its container cannot be created."
+correct_fix = "Point DB_PASSWORD back to the db-credentials secret."

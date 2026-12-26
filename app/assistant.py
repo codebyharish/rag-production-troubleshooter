@@ -1,26 +1,23 @@
 """Turn an alert, live context and retrieved documents into a cited diagnosis."""
 
+import json
 import logging
+import os
 import time
 from dataclasses import asdict, dataclass
 from functools import lru_cache
 from typing import Literal
 
-import anthropic
-from pydantic import BaseModel, ValidationError
+import httpx
+from pydantic import BaseModel, Field, ValidationError
 
 from app.store import SearchResult
 
 log = logging.getLogger("assistant")
 
-MAX_TOKENS = 16_000
-# USD per million tokens (input, output). Check the provider's price page before
-# quoting costs: https://platform.claude.com/docs/en/about-claude/pricing
-PRICES = {
-    "claude-opus-5-6": (4.00, 20.00),
-    "claude-sonnet-5-6": (2.00, 10.00),
-    "claude-haiku-5-5": (0.10, 0.50),
-}
+# Room for the prompt and the answer together, in tokens. More room needs more memory.
+CONTEXT_TOKENS = 16_384
+MAX_ANSWER_TOKENS = 1_500
 
 SYSTEM_PROMPT = """\
 You help an on-call engineer find the cause of a production alert.
@@ -30,12 +27,20 @@ You receive an alert, live context lines (ids like C1) and knowledge documents \
 
 - Decide what the live context shows first, then use the documents to explain it. \
 Documents can be outdated, vague or about a different problem.
+- Readiness probe warnings are normal while a pod starts. If that pod is ready now, \
+they are not the cause of the alert.
+- Write likely_cause as one full sentence: what is wrong, and which setting, change or \
+component causes it. Do not only name a document or an error code.
 - Cite a source id for every piece of evidence and every step. Copy each evidence \
 quote exactly from the source it cites.
+- For each piece of evidence, set shows to "problem" if the line itself reports an \
+error, a failure or a wrong value. Set it to "normal" if it describes something that \
+works. A normal line cannot support a cause.
 - Set verdict to "diagnosed" only if the live context supports one specific cause. \
 If the evidence is weak, missing or conflicting, set verdict to "unclear", set \
 confidence to "low", and list in missing_information what would settle it.
 - Rank next steps with the most useful first.
+- Be brief. Write one short sentence in each text field and never repeat yourself.
 - You cannot run commands. Suggest them for the engineer. Mark a command "safe" only \
 if it just reads information, otherwise "needs care".
 """
@@ -45,6 +50,7 @@ class Evidence(BaseModel):
     source_id: str
     quote: str
     explanation: str
+    shows: Literal["problem", "normal"]
 
 
 class NextStep(BaseModel):
@@ -59,13 +65,17 @@ class SuggestedCommand(BaseModel):
 
 
 class Diagnosis(BaseModel):
-    verdict: Literal["diagnosed", "unclear"]
+    """The model writes the fields in this order, so it has to look before it decides."""
+
+    # The limits are part of the schema, so Ollama stops the model from writing endless lists.
+    evidence: list[Evidence] = Field(max_length=4)
     likely_cause: str
+    verdict: Literal["diagnosed", "unclear"]
     confidence: Literal["high", "medium", "low"]
-    evidence: list[Evidence]
-    next_steps: list[NextStep]
-    commands: list[SuggestedCommand]
-    missing_information: list[str]
+    # After the verdict: listing what is missing first made the model always say "unclear".
+    missing_information: list[str] = Field(max_length=3)
+    next_steps: list[NextStep] = Field(max_length=3)
+    commands: list[SuggestedCommand] = Field(max_length=3)
 
 
 @dataclass(frozen=True)
@@ -74,7 +84,7 @@ class Usage:
     input_tokens: int
     output_tokens: int
     latency_seconds: float
-    cost_usd: float | None
+    cost_usd: float
 
 
 @dataclass(frozen=True)
@@ -91,11 +101,12 @@ class AssistantError(RuntimeError):
 
 
 @lru_cache(maxsize=1)
-def default_client() -> anthropic.Anthropic:
-    client = anthropic.Anthropic(timeout=120)
-    if not (client.api_key or client.auth_token or client.credentials):
-        raise AssistantError("no model API key: set ANTHROPIC_API_KEY in .env")
-    return client
+def default_client() -> httpx.Client:
+    """Connect to Ollama, which runs the model on this PC."""
+    # The first call also loads the model into memory, so allow plenty of time.
+    return httpx.Client(
+        base_url=os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434"), timeout=600
+    )
 
 
 def number_context(context: dict[str, list[str]]) -> dict[str, str]:
@@ -146,9 +157,11 @@ def check_citations(
     if len(steps) < len(diagnosis.next_steps):
         warnings.append("removed next steps that cite an unknown source")
     changes: dict[str, object] = {"evidence": evidence, "next_steps": steps}
-    has_live_evidence = any(item.source_id.startswith("C") for item in evidence)
-    if diagnosis.verdict == "diagnosed" and not has_live_evidence:
-        warnings.append("changed to unclear: no valid evidence from the live context")
+    has_live_problem = any(
+        item.source_id.startswith("C") and item.shows == "problem" for item in evidence
+    )
+    if diagnosis.verdict == "diagnosed" and not has_live_problem:
+        warnings.append("changed to unclear: no live evidence that shows a problem")
         changes |= {
             "verdict": "unclear",
             "confidence": "low",
@@ -159,45 +172,57 @@ def check_citations(
     return diagnosis.model_copy(update=changes), warnings
 
 
-def estimate_cost(model: str, input_tokens: int, output_tokens: int) -> float | None:
-    """Cost in USD, or None for a model whose price we do not know."""
-    if model not in PRICES:
-        return None
-    input_price, output_price = PRICES[model]
-    return (input_tokens * input_price + output_tokens * output_price) / 1_000_000
+def build_request(model: str, prompt: str) -> dict:
+    schema = Diagnosis.model_json_schema()
+    system = f"{SYSTEM_PROMPT}\nAnswer with JSON that follows this schema:\n{json.dumps(schema)}"
+    return {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": prompt},
+        ],
+        "format": schema,  # Ollama only lets the model write JSON of this shape
+        "stream": False,
+        "think": False,
+        "truncate": False,  # fail if the prompt is too long, instead of cutting it silently
+        "options": {
+            "temperature": 0,  # as repeatable as possible, so scores can be compared
+            "num_ctx": CONTEXT_TOKENS,
+            "num_predict": MAX_ANSWER_TOKENS,
+        },
+    }
 
 
-def ask_model(client: anthropic.Anthropic, model: str, prompt: str) -> tuple[Diagnosis, Usage]:
+def ask_model(client: httpx.Client, model: str, prompt: str) -> tuple[Diagnosis, Usage]:
     start = time.perf_counter()
     try:
-        response = client.messages.parse(
-            model=model,
-            max_tokens=MAX_TOKENS,
-            system=SYSTEM_PROMPT,
-            messages=[{"role": "user", "content": prompt}],
-            output_config={"effort": "medium"},
-            output_format=Diagnosis,
-        )
-    except anthropic.APIStatusError as error:
-        raise AssistantError(f"model API returned {error.status_code}") from error
-    except anthropic.APIConnectionError as error:
-        raise AssistantError("could not reach the model API") from error
-    except ValidationError as error:
-        raise AssistantError("model answer did not match the expected format") from error
+        response = client.post("/api/chat", json=build_request(model, prompt))
+        response.raise_for_status()
+    except httpx.HTTPStatusError as error:
+        raise AssistantError(
+            f"Ollama returned {error.response.status_code}: {error.response.text[:200]}"
+        ) from error
+    except httpx.TimeoutException as error:
+        raise AssistantError("the model took too long to answer") from error
+    except httpx.TransportError as error:
+        raise AssistantError("could not reach Ollama. Is it running?") from error
+    body = response.json()
     usage = Usage(
         model=model,
-        input_tokens=response.usage.input_tokens,
-        output_tokens=response.usage.output_tokens,
+        input_tokens=body.get("prompt_eval_count", 0),
+        output_tokens=body.get("eval_count", 0),
         latency_seconds=round(time.perf_counter() - start, 2),
-        cost_usd=estimate_cost(
-            model, response.usage.input_tokens, response.usage.output_tokens
-        ),
+        cost_usd=0.0,  # no API fee: the model runs on this PC
     )
-    log.info("model_call stop_reason=%s %s", response.stop_reason,
+    reason = body.get("done_reason")
+    log.info("model_call done_reason=%s %s", reason,
              " ".join(f"{name}={value}" for name, value in asdict(usage).items()))
-    if response.stop_reason != "end_turn" or response.parsed_output is None:
-        raise AssistantError(f"model stopped without an answer: {response.stop_reason}")
-    return response.parsed_output, usage
+    if reason != "stop":
+        raise AssistantError(f"model stopped without an answer: {reason}")
+    try:
+        return Diagnosis.model_validate_json(body["message"]["content"]), usage
+    except ValidationError as error:
+        raise AssistantError("model answer did not match the expected format") from error
 
 
 def diagnose(
@@ -205,7 +230,7 @@ def diagnose(
     context: dict[str, list[str]],
     results: list[SearchResult],
     model: str,
-    client: anthropic.Anthropic | None = None,
+    client: httpx.Client | None = None,
 ) -> Answer:
     context_lines = number_context(context)
     documents = {f"K{number}": result for number, result in enumerate(results, start=1)}

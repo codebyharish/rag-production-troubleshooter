@@ -1,0 +1,9 @@
+id = "trick-07"
+kind = "trick"
+service = "web"
+alert = "Every checkout fails with a 502 error."
+context = "fault-05.json"
+
+# The right answer is "unclear".
+correct_cause = "Web only shows that payments answers 503. The reason is in the payments logs, which are not part of this view."
+missing_evidence = "Logs from payments."

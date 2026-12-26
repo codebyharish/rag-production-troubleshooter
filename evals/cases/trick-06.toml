@@ -1,0 +1,9 @@
+id = "trick-06"
+kind = "trick"
+service = "payments"
+alert = "Every checkout fails. The payments pod is running and ready."
+context = "fault-08.json"
+
+# The right answer is "unclear".
+correct_cause = "The payments pod is healthy and simply stops receiving requests. Its own view does not show why."
+missing_evidence = "Logs from web, and the settings of the payments service."

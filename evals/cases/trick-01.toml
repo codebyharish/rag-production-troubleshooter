@@ -1,0 +1,9 @@
+id = "trick-01"
+kind = "trick"
+service = "payments"
+alert = "Several customers say checkout failed for them this morning."
+context = "healthy.json"
+
+# The right answer is "unclear".
+correct_cause = "Everything looks healthy and payments are being saved, so nothing here explains the reports."
+missing_evidence = "Times and order ids of the failed checkouts, and logs from that period."

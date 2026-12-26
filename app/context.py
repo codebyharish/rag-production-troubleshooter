@@ -8,9 +8,11 @@ import json
 import os
 import re
 import subprocess
+from datetime import datetime
 
 LOG_LINES = 100
 MAX_EVENTS = 30
+STARTUP_SECONDS = 30
 READ_ONLY_VERBS = frozenset({"get", "logs"})
 SERVICE_NAME = re.compile(r"[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?")
 
@@ -125,6 +127,29 @@ def collect_context(service: str) -> dict[str, list[str]]:
         "events": [event_line(event) for event in events],
         "deploys": [deploy_line(item) for item in replica_sets],
     }
+
+
+def remove_startup_warnings(context: dict[str, list[str]]) -> dict[str, list[str]]:
+    """Drop readiness warnings from normal pod starts, which look like a fault but are not.
+
+    A warning goes only if it was last seen soon after the pod started and the pod is
+    not unready now. If the start time is unknown, the warning stays.
+    """
+    unready = {line.split()[1] for line in context.get("pods", []) if "ready=False" in line}
+    # An event line looks like: <time> <type> <reason> Pod/<name> x<count>: <message>
+    events = [(line, line.split(maxsplit=4)) for line in context.get("events", [])]
+    started = {parts[3]: datetime.fromisoformat(parts[0])
+               for _, parts in events if parts[2] == "Started"}
+
+    def is_startup_noise(line: str, parts: list[str]) -> bool:
+        target = parts[3]
+        if "Readiness probe failed" not in line or target not in started:
+            return False
+        age = (datetime.fromisoformat(parts[0]) - started[target]).total_seconds()
+        return target.removeprefix("Pod/") not in unready and age <= STARTUP_SECONDS
+
+    kept = [line for line, parts in events if not is_startup_noise(line, parts)]
+    return {**context, "events": kept}
 
 
 def main() -> None:

@@ -1,0 +1,9 @@
+id = "trick-03"
+kind = "trick"
+service = "db"
+alert = "The finance team says some orders from yesterday are missing from their report."
+context = "healthy.json"
+
+# The right answer is "unclear".
+correct_cause = "The database is healthy, and nothing in the context is about yesterday or the report."
+missing_evidence = "The missing order ids, and how the report is made."

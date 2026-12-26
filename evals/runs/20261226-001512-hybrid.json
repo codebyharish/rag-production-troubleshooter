@@ -1,0 +1,1744 @@
+{
+  "time": "2026-12-26T00:15:12+00:00",
+  "mode": "hybrid",
+  "model": "qwen3:4b",
+  "note": "hybrid search with incidents and postmortems",
+  "summary": {
+    "hit rate (top 3)": "11/15 (73%)",
+    "diagnosis accuracy": "9/15 (60%)",
+    "quotes found in source": "76/92 (83%)",
+    "wrong on trick cases": "0/10 (0%)",
+    "errors": "0/25 (0%)",
+    "median latency": "107.5s",
+    "mean cost": "$0.0000"
+  },
+  "cases": [
+    {
+      "id": "fault-01",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/out-of-memory",
+        "incidents/2026-03-payments-memory-limit",
+        "runbooks/readiness-probe-failure"
+      ],
+      "retrieval_hit": true,
+      "outcome": "wrong",
+      "likely_cause": "The payments pod is being killed by OOMKilled due to insufficient memory allocation, causing it to restart repeatedly and fail readiness probes.",
+      "evidence_kept": 3,
+      "evidence_rejected": 0,
+      "latency_seconds": 97.62,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [
+          {
+            "source_id": "C5",
+            "quote": "pod payments-7786cdbb76-x2p6t container=payments ready=False restarts=2 state=waiting CrashLoopBackOff back-off 20s restarting failed container=payments pod=payments-7786cdbb76-x2p6t_shoplite(9d26f701-dfda-49e6-bfb7-e412e068a2fc) last_state=terminated OOMKilled exit code 137",
+            "explanation": "The payments pod is restarting repeatedly with OOMKilled (out of memory) exit code 137, indicating memory exhaustion.",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C35",
+            "quote": "Warning Unhealthy Pod/payments-7786cdbb76-x2p6t x6: Readiness probe failed: Get \"http://10.244.0.22:8000/healthz\": dial tcp 10.244.0.22:8000: connect: connection refused",
+            "explanation": "Readiness probe fails with connection refused, meaning the pod isn't responding to health checks.",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C36",
+            "quote": "Warning BackOff Pod/payments-7786cdbb76-x2p6t x4: Back-off restarting failed container payments in pod payments-7786cdbb76-x2p6t_shoplite(9d26f701-dfda-49e6-bfb7-e412e068a2fc)",
+            "explanation": "The pod is in CrashLoopBackOff state, restarting repeatedly due to container failure.",
+            "shows": "problem"
+          }
+        ],
+        "likely_cause": "The payments pod is being killed by OOMKilled due to insufficient memory allocation, causing it to restart repeatedly and fail readiness probes.",
+        "verdict": "diagnosed",
+        "confidence": "high",
+        "missing_information": [],
+        "next_steps": [
+          {
+            "action": "Check memory usage",
+            "source_id": "C6"
+          },
+          {
+            "action": "Verify pod logs",
+            "source_id": "C5"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl -n shoplite describe pod payments-7786cdbb76-x2p6t",
+            "purpose": "Check the memory limits and requests for the payments pod",
+            "safety": "needs care"
+          },
+          {
+            "command": "kubectl -n shoplite logs payments-7786cdbb76-x2p6t --previous",
+            "purpose": "Check if the application stopped by itself or was killed by OOM",
+            "safety": "needs care"
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "id": "fault-02",
+      "kind": "fault",
+      "top_documents": [
+        "incidents/2026-03-payments-memory-limit",
+        "runbooks/missing-configuration",
+        "runbooks/readiness-probe-failure"
+      ],
+      "retrieval_hit": true,
+      "outcome": "correct",
+      "likely_cause": "The payments service is failing to start because the DB_HOST environment variable is missing, causing the application to crash during startup.",
+      "evidence_kept": 4,
+      "evidence_rejected": 0,
+      "latency_seconds": 96.37,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [
+          {
+            "source_id": "C5",
+            "quote": "pod payments-59b4b9c4bc-bqx6q container=payments ready=False restarts=2 state=waiting CrashLoopBackOff back-off 20s restarting failed container=payments pod=payments-59b4b9c4bc-bqx6q_shoplite(056224ab-fac8-49f5-8948-240f2f58c5fe) last_state=terminated Error exit code 3",
+            "explanation": "The payments pod is crashing repeatedly with exit code 3, indicating startup failure.",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C12",
+            "quote": "ERROR:    Traceback (most recent call last):",
+            "explanation": "The application logs show an error during startup, indicating a failure to start the service.",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C30",
+            "quote": "RuntimeError: Missing required environment variables: DB_HOST",
+            "explanation": "The error explicitly states that the database host environment variable is missing, causing the startup failure.",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C52",
+            "quote": "RuntimeError: Missing required environment variables: DB_HOST",
+            "explanation": "The same error reoccurs, confirming the missing environment variable issue.",
+            "shows": "problem"
+          }
+        ],
+        "likely_cause": "The payments service is failing to start because the DB_HOST environment variable is missing, causing the application to crash during startup.",
+        "verdict": "diagnosed",
+        "confidence": "high",
+        "missing_information": [],
+        "next_steps": [
+          {
+            "action": "Check environment variables for the payments pod",
+            "source_id": "C5"
+          },
+          {
+            "action": "Verify the database connection settings",
+            "source_id": "C30"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl -n shoplite get pod payments-59b4b9c4bc-bqx6q -o jsonpath='{.spec.containers[0].env}'",
+            "purpose": "Check environment variables for the payments pod",
+            "safety": "safe"
+          },
+          {
+            "command": "kubectl -n shoplite get pod payments-59b4b9c4bc-bqx6q -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}'",
+            "purpose": "Check why the pod is waiting",
+            "safety": "needs care"
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "id": "fault-03",
+      "kind": "fault",
+      "top_documents": [
+        "incidents/2026-03-payments-memory-limit",
+        "runbooks/image-pull-failure",
+        "incidents/2026-05-password-rotation"
+      ],
+      "retrieval_hit": true,
+      "outcome": "correct",
+      "likely_cause": "The payments pod is using an invalid image tag that doesn't exist in the registry, causing it to fail to pull the image and remain in a pending state",
+      "evidence_kept": 3,
+      "evidence_rejected": 1,
+      "latency_seconds": 87.67,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [
+          {
+            "source_id": "C5",
+            "quote": "pod payments-79bfd785c7-ddslh container=payments ready=False restarts=0 state=waiting ErrImagePull failed to pull and unpack image \"docker.io/shoplite/payments:does-not-exist\": failed to resolve reference \"docker.io/shoplite/payments:does-not-exist\": pull access denied, repository does not exist or may require authorization: server message: insufficient_scope: authorization failed",
+            "explanation": "The payments pod is stuck in ErrImagePull state with a specific error about an image that doesn't exist",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C34",
+            "quote": "Warning Failed Pod/payments-79bfd785c7-ddslh x2: Failed to pull image \"shoplite/payments:does-not-exist\": failed to pull and unpack image \"docker.io/shoplite/payments:does-not-exist\": failed to resolve reference \"docker.io/shoplite/payments:does-not-exist\": pull access denied, repository does not exist or may require authorization: server message: insufficient_scope: authorization failed",
+            "explanation": "The pod failed to pull the image with the same error as C5",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C37",
+            "quote": "Warning Failed Pod/payments-79bfd785c7-ddslh x2: Error: ImagePullBackOff",
+            "explanation": "The pod is in ImagePullBackOff state, which means it's stuck pulling the image",
+            "shows": "problem"
+          }
+        ],
+        "likely_cause": "The payments pod is using an invalid image tag that doesn't exist in the registry, causing it to fail to pull the image and remain in a pending state",
+        "verdict": "diagnosed",
+        "confidence": "high",
+        "missing_information": [],
+        "next_steps": [
+          {
+            "action": "Check the image tag configuration for the payments deployment",
+            "source_id": "C41"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl get deployment payments -o json",
+            "purpose": "Verify the current image tag used by the payments deployment",
+            "safety": "safe"
+          }
+        ]
+      },
+      "warnings": [
+        "quote not found in C36"
+      ]
+    },
+    {
+      "id": "fault-04",
+      "kind": "fault",
+      "top_documents": [
+        "incidents/2026-05-password-rotation",
+        "runbooks/database-unavailable",
+        "incidents/2026-03-payments-memory-limit"
+      ],
+      "retrieval_hit": true,
+      "outcome": "wrong",
+      "likely_cause": "The payments pod cannot connect to the database due to password authentication failure for the user 'shoplite' after a recent password rotation.",
+      "evidence_kept": 4,
+      "evidence_rejected": 0,
+      "latency_seconds": 141.89,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [
+          {
+            "source_id": "C7",
+            "quote": "INFO:     10.244.0.33:60376 - \"POST /payments HTTP/1.1\" 503 Service Unavailable",
+            "explanation": "Payment request fails with 503 Service Unavailable",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C8",
+            "quote": "2026-12-24 19:30:28,891 ERROR payments database error order_id=c7ecb71e-b97e-46ee-9144-740ef3cab816: connection failed: connection to server at \"10.96.144.203\", port 5432 failed: Connection refused",
+            "explanation": "Database connection refused for payment order",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C10",
+            "quote": "INFO:     10.244.0.33:60380 - \"POST /payments HTTP/1.1\" 503 Service Unavailable",
+            "explanation": "Payment request fails with 503 Service Unavailable",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C11",
+            "quote": "2026-12-24 19:30:29,603 ERROR payments database error order_id=d8aa3745-ed80-4304-9939-7730c0daf5ab: connection failed: connection to server at \"10.96.144.203\", port 5432 failed: Connection refused",
+            "explanation": "Database connection refused for payment order",
+            "shows": "problem"
+          }
+        ],
+        "likely_cause": "The payments pod cannot connect to the database due to password authentication failure for the user 'shoplite' after a recent password rotation.",
+        "verdict": "diagnosed",
+        "confidence": "high",
+        "missing_information": [
+          "Is the database pod running and ready?"
+        ],
+        "next_steps": [
+          {
+            "action": "Check database pod status",
+            "source_id": "C114"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl get pod -l app=db",
+            "purpose": "Check if database pod is running and ready",
+            "safety": "safe"
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "id": "fault-05",
+      "kind": "fault",
+      "top_documents": [
+        "incidents/2026-05-password-rotation",
+        "runbooks/database-authentication",
+        "incidents/2026-03-payments-memory-limit"
+      ],
+      "retrieval_hit": true,
+      "outcome": "correct",
+      "likely_cause": "The payments pod is unable to authenticate with the database due to a password mismatch after a recent database password rotation.",
+      "evidence_kept": 3,
+      "evidence_rejected": 1,
+      "latency_seconds": 167.2,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [
+          {
+            "source_id": "C16",
+            "quote": "INFO:     10.244.0.36:48710 - \"POST /payments HTTP/1.1\" 503 Service Unavailable",
+            "explanation": "The first 503 error from the payments service",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C17",
+            "quote": "2026-12-24 19:31:28,556 ERROR payments database error order_id=64c07b35-96f2-41e7-a8c6-8c47e441b9ec: connection failed: connection to server at \"10.96.16.251\", port 5432 failed: FATAL:  password authentication failed for user \"shoplite\"",
+            "explanation": "Database connection error with password authentication failure",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C18",
+            "quote": "INFO:     10.244.0.36:48724 - \"POST /payments HTTP/1.1\" 503 Service Unavailable",
+            "explanation": "Another 503 error from the payments service",
+            "shows": "problem"
+          }
+        ],
+        "likely_cause": "The payments pod is unable to authenticate with the database due to a password mismatch after a recent database password rotation.",
+        "verdict": "diagnosed",
+        "confidence": "high",
+        "missing_information": [],
+        "next_steps": [
+          {
+            "action": "Check the database password configuration",
+            "source_id": "K1"
+          },
+          {
+            "action": "Verify the database user credentials",
+            "source_id": "K2"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl get secret payments -o json",
+            "purpose": "Check the current password configuration for the payments service",
+            "safety": "needs care"
+          },
+          {
+            "command": "kubectl get pod db-5cd8d44d59-vcvhc -o json",
+            "purpose": "Verify the database pod's readiness and configuration",
+            "safety": "needs care"
+          }
+        ]
+      },
+      "warnings": [
+        "quote not found in C15"
+      ]
+    },
+    {
+      "id": "fault-06",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/readiness-probe-failure",
+        "runbooks/database-unavailable",
+        "incidents/2026-03-payments-memory-limit"
+      ],
+      "retrieval_hit": true,
+      "outcome": "correct",
+      "likely_cause": "The payments service is not properly configured to expose the /ready endpoint, causing readiness probes to fail with 404 and connection refused errors.",
+      "evidence_kept": 4,
+      "evidence_rejected": 0,
+      "latency_seconds": 104.51,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [
+          {
+            "source_id": "C5",
+            "quote": "pod payments-57d4f6b95d-9glf8 container=payments ready=False restarts=0 state=running",
+            "explanation": "The payments pod is running but not ready, which matches the alert description.",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C53",
+            "quote": "Warning Unhealthy Pod/payments-57d4f6b95d-9glf8 x2: Readiness probe failed: Get \"http://10.244.0.41:8000/ready\": dial tcp 10.244.0.41:8000: connect: connection refused",
+            "explanation": "Readiness probe fails with connection refused, indicating the application is not listening on port 8000.",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C54",
+            "quote": "Warning Unhealthy Pod/payments-57d4f6b95d-9glf8 x13: Readiness probe failed: HTTP probe failed with statuscode: 404",
+            "explanation": "Readiness probe fails with 404, suggesting the application is running but not responding to the /ready endpoint.",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C15",
+            "quote": "INFO:     10.244.0.1:60760 - \"GET /ready HTTP/1.1\" 404 Not Found",
+            "explanation": "Application logs show 404 responses for /ready requests, meaning the endpoint is not implemented.",
+            "shows": "problem"
+          }
+        ],
+        "likely_cause": "The payments service is not properly configured to expose the /ready endpoint, causing readiness probes to fail with 404 and connection refused errors.",
+        "verdict": "diagnosed",
+        "confidence": "high",
+        "missing_information": [],
+        "next_steps": [
+          {
+            "action": "Check the payments application's readiness endpoint implementation",
+            "source_id": "C15"
+          },
+          {
+            "action": "Verify the service's target port configuration",
+            "source_id": "C54"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl -n shoplite get pod payments-57d4f6b95d-9glf8 -o jsonpath='{.spec.containers[0].ports[?(@.name==\"ready\")]}'",
+            "purpose": "Check if the payments pod has a port named 'ready' for readiness probes",
+            "safety": "safe"
+          },
+          {
+            "command": "kubectl -n shoplite get svc payments -o jsonpath='{.spec.targetPort}'",
+            "purpose": "Verify the service's target port configuration",
+            "safety": "needs care"
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "id": "fault-07",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/liveness-probe-failure",
+        "runbooks/readiness-probe-failure",
+        "runbooks/database-unavailable"
+      ],
+      "retrieval_hit": false,
+      "outcome": "wrong",
+      "likely_cause": "The web service's liveness probe is failing because the application is not listening on port 8000, likely due to a misconfigured health check path or port in the deployment.",
+      "evidence_kept": 3,
+      "evidence_rejected": 1,
+      "latency_seconds": 139.31,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [
+          {
+            "source_id": "C122",
+            "quote": "Warning Unhealthy Pod/web-6d44b7756d-xdnh6 x1: Liveness probe failed: Get \"http://10.244.0.45:8000/healthz\": dial tcp 10.244.0.45:8000: connect: connection refused",
+            "explanation": "The liveness probe for the web pod is failing with a connection refused error, indicating the application is not listening on the expected port.",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C124",
+            "quote": "payments revision=1 image=shoplite/payments:0.1.0 running=1",
+            "explanation": "The payments service is running with revision 1, indicating it's stable.",
+            "shows": "normal"
+          },
+          {
+            "source_id": "C123",
+            "quote": "db revision=1 image=postgres:17-alpine running=1",
+            "explanation": "The database is running with revision 1, indicating it's stable.",
+            "shows": "normal"
+          }
+        ],
+        "likely_cause": "The web service's liveness probe is failing because the application is not listening on port 8000, likely due to a misconfigured health check path or port in the deployment.",
+        "verdict": "diagnosed",
+        "confidence": "high",
+        "missing_information": [
+          "The exact health check path and port configuration for the web service"
+        ],
+        "next_steps": [
+          {
+            "action": "Check the liveness probe configuration for the web pod",
+            "source_id": "K1"
+          },
+          {
+            "action": "Verify the application's health check endpoint",
+            "source_id": "K2"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl -n shoplite describe pod web-6d44b7756d-xdnh6",
+            "purpose": "Identify the liveness probe path, port, and timing",
+            "safety": "safe"
+          },
+          {
+            "command": "kubectl -n shoplite logs web-6d44b7756d-xdnh6 --previous",
+            "purpose": "Check if the application stopped by itself",
+            "safety": "needs care"
+          }
+        ]
+      },
+      "warnings": [
+        "quote not found in C125"
+      ]
+    },
+    {
+      "id": "fault-08",
+      "kind": "fault",
+      "top_documents": [
+        "incidents/2025-02-restart-web-first",
+        "runbooks/database-unavailable",
+        "runbooks/readiness-probe-failure"
+      ],
+      "retrieval_hit": false,
+      "outcome": "unclear",
+      "likely_cause": "The web service cannot connect to the database due to a port mismatch or misconfigured readiness probe causing the database pod to be excluded from traffic.",
+      "evidence_kept": 4,
+      "evidence_rejected": 0,
+      "latency_seconds": 149.95,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [
+          {
+            "source_id": "C12",
+            "quote": "2026-12-24 19:34:58,107 ERROR web checkout failed order_id=69470f6d-8218-4514-ad49-bb3d5aa2ef52: ConnectError: [Errno 111] Connection refused",
+            "explanation": "Checkout fails with connection refused error",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C13",
+            "quote": "INFO:     10.244.0.1:31940 - \"POST /checkout HTTP/1.1\" 502 Bad Gateway",
+            "explanation": "Checkout returns 502 Bad Gateway",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C18",
+            "quote": "2026-12-24 19:34:58,814 ERROR web checkout failed order_id=bb12ebb0-83c0-4396-bf71-533180f450b6: ConnectError: [Errno 111] Connection refused",
+            "explanation": "Checkout fails with connection refused error",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C19",
+            "quote": "INFO:     10.244.0.1:19663 - \"POST /checkout HTTP/1.1\" 502 Bad Gateway",
+            "explanation": "Checkout returns 502 Bad Gateway",
+            "shows": "problem"
+          }
+        ],
+        "likely_cause": "The web service cannot connect to the database due to a port mismatch or misconfigured readiness probe causing the database pod to be excluded from traffic.",
+        "verdict": "unclear",
+        "confidence": "low",
+        "missing_information": [
+          "Is the database pod listening on the expected port?",
+          "Are the readiness probes configured correctly for the database pod?"
+        ],
+        "next_steps": [
+          {
+            "action": "Check database pod logs",
+            "source_id": "C12"
+          },
+          {
+            "action": "Verify database pod port configuration",
+            "source_id": "C12"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl get pod db-5cd8d44d59-tgxxv -o json",
+            "purpose": "Check database pod status and port configuration",
+            "safety": "needs care"
+          },
+          {
+            "command": "kubectl describe pod db-5cd8d44d59-tgxxv",
+            "purpose": "Inspect database pod details including readiness probes",
+            "safety": "needs care"
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "id": "fault-09",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/database-unavailable",
+        "runbooks/out-of-memory",
+        "runbooks/missing-configuration"
+      ],
+      "retrieval_hit": false,
+      "outcome": "correct",
+      "likely_cause": "The database pod is failing to start because the PostgreSQL database volume is full, causing write errors and preventing the database from recovering properly.",
+      "evidence_kept": 4,
+      "evidence_rejected": 0,
+      "latency_seconds": 126.48,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [
+          {
+            "source_id": "C2",
+            "quote": "pod db-5cd8d44d59-9t86p container=db ready=False restarts=3 state=waiting CrashLoopBackOff back-off 40s restarting failed container=db pod=db-5cd8d44d59-9t86p_shoplite(f5306270-6f0c-4f64-9837-fba6a5b8da8c) last_state=terminated Error exit code 1",
+            "explanation": "The database pod is restarting repeatedly (3 times) with a CrashLoopBackOff state, indicating a failure to start properly.",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C15",
+            "quote": "2026-12-24 19:40:24.598 UTC [40] LOG:  database system was interrupted while in recovery at 2026-12-24 19:40:02 UTC",
+            "explanation": "PostgreSQL recovery was interrupted, suggesting a previous shutdown issue.",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C20",
+            "quote": "2026-12-24 19:40:24.613 UTC [40] FATAL:  could not write to file \"pg_wal/xlogtemp.40\": No space left on device",
+            "explanation": "PostgreSQL failed to write to the WAL (write-ahead log) due to disk space being exhausted.",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C35",
+            "quote": "2026-12-24 19:40:24.613 UTC [40] FATAL:  could not write to file \"pg_wal/xlogtemp.40\": No space left on device",
+            "explanation": "Same error as above, but current logs show the same issue, confirming disk space exhaustion.",
+            "shows": "problem"
+          }
+        ],
+        "likely_cause": "The database pod is failing to start because the PostgreSQL database volume is full, causing write errors and preventing the database from recovering properly.",
+        "verdict": "diagnosed",
+        "confidence": "high",
+        "missing_information": [],
+        "next_steps": [
+          {
+            "action": "Check disk space on the database volume",
+            "source_id": "C3"
+          },
+          {
+            "action": "Verify PostgreSQL logs for more details",
+            "source_id": "C10"
+          },
+          {
+            "action": "Scale down the database pod temporarily",
+            "source_id": "C2"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl -n shoplite get pods -l app=db",
+            "purpose": "Check if the database pod exists",
+            "safety": "safe"
+          },
+          {
+            "command": "kubectl -n shoplite describe pod db-5cd8d44d59-9t86p",
+            "purpose": "Inspect the pod's status and logs",
+            "safety": "needs care"
+          },
+          {
+            "command": "df -h /var/lib/postgresql/data",
+            "purpose": "Check disk space on the database volume",
+            "safety": "safe"
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "id": "fault-10",
+      "kind": "fault",
+      "top_documents": [
+        "incidents/2026-03-payments-memory-limit",
+        "incidents/2025-02-restart-web-first",
+        "runbooks/bad-release"
+      ],
+      "retrieval_hit": true,
+      "outcome": "unclear",
+      "likely_cause": "The payments service is using an outdated PaymentRequest model that lacks an 'amount' attribute, causing checkout errors when trying to save orders.",
+      "evidence_kept": 0,
+      "evidence_rejected": 4,
+      "latency_seconds": 102.31,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [],
+        "likely_cause": "The payments service is using an outdated PaymentRequest model that lacks an 'amount' attribute, causing checkout errors when trying to save orders.",
+        "verdict": "unclear",
+        "confidence": "low",
+        "missing_information": [
+          "Live evidence that supports a specific cause"
+        ],
+        "next_steps": [
+          {
+            "action": "Check the PaymentRequest model in the payments service",
+            "source_id": "C139"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl get pods -l app=payments -o wide",
+            "purpose": "Verify the current status of payments pods",
+            "safety": "safe"
+          }
+        ]
+      },
+      "warnings": [
+        "quote not found in C104",
+        "quote not found in C109",
+        "quote not found in C110",
+        "quote not found in C139",
+        "changed to unclear: no live evidence that shows a problem"
+      ]
+    },
+    {
+      "id": "fault-11",
+      "kind": "fault",
+      "top_documents": [
+        "incidents/2025-02-restart-web-first",
+        "incidents/2026-03-payments-memory-limit",
+        "incidents/2026-05-password-rotation"
+      ],
+      "retrieval_hit": false,
+      "outcome": "correct",
+      "likely_cause": "The web pod cannot resolve the database service name due to a misconfigured DNS entry in the Kubernetes cluster",
+      "evidence_kept": 4,
+      "evidence_rejected": 0,
+      "latency_seconds": 110.45,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [
+          {
+            "source_id": "C18",
+            "quote": "2026-12-25 21:02:12,326 ERROR web checkout failed order_id=549b1026-c83f-4242-adcc-e4f3bb31e23e: ConnectError: [Errno -3] Temporary failure in name resolution",
+            "explanation": "Checkout fails with a DNS resolution error for the database",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C24",
+            "quote": "2026-12-25 21:02:19,060 ERROR web checkout failed order_id=9933672f-dde5-4691-a60f-477c6d29dd85: ConnectError: [Errno -3] Temporary failure in name resolution",
+            "explanation": "Checkout fails with a DNS resolution error for the database",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C30",
+            "quote": "2026-12-25 21:02:23,799 ERROR web checkout failed order_id=5d741cb8-9579-4d08-ab5a-e8a8e147bb14: ConnectError: [Errno -3] Temporary failure in name resolution",
+            "explanation": "Checkout fails with a DNS resolution error for the database",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C36",
+            "quote": "2026-12-25 21:02:28,513 ERROR web checkout failed order_id=3f91e5ea-11f8-469d-b989-868381289589: ConnectError: [Errno -3] Temporary failure in name resolution",
+            "explanation": "Checkout fails with a DNS resolution error for the database",
+            "shows": "problem"
+          }
+        ],
+        "likely_cause": "The web pod cannot resolve the database service name due to a misconfigured DNS entry in the Kubernetes cluster",
+        "verdict": "diagnosed",
+        "confidence": "high",
+        "missing_information": [],
+        "next_steps": [
+          {
+            "action": "Check DNS configuration for the database service",
+            "source_id": "K5"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl get svc database",
+            "purpose": "Verify the database service exists and has a correct name",
+            "safety": "safe"
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "id": "fault-12",
+      "kind": "fault",
+      "top_documents": [
+        "incidents/2026-03-payments-memory-limit",
+        "runbooks/liveness-probe-failure",
+        "incidents/2026-05-password-rotation"
+      ],
+      "retrieval_hit": true,
+      "outcome": "unclear",
+      "likely_cause": "The payments pod is failing liveness probes due to an incorrect liveness probe path configuration, causing the pod to restart repeatedly while the application is still running but not responding to the probe correctly",
+      "evidence_kept": 3,
+      "evidence_rejected": 1,
+      "latency_seconds": 133.58,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [
+          {
+            "source_id": "C5",
+            "quote": "pod payments-6bbd89dd7c-fxvz6 container=payments ready=True restarts=3 state=running last_state=terminated Completed exit code 0",
+            "explanation": "The payments pod has restarted 3 times and is currently running but terminated last state with exit code 0",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C90",
+            "quote": "Warning Unhealthy Pod/payments-6bbd89dd7c-fxvz6 x10: Liveness probe failed: HTTP probe failed with statuscode: 404",
+            "explanation": "The liveness probe for the payments pod is failing with HTTP 404 status code, indicating the application is not responding to the probe correctly",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C58",
+            "quote": "2026-12-25 21:03:51,537 INFO payments payment saved order_id=188387ff-aac1-44bf-a44f-be6a3c4edbc9 amount_cents=1200",
+            "explanation": "The payments pod is saving payments successfully after the restarts",
+            "shows": "normal"
+          }
+        ],
+        "likely_cause": "The payments pod is failing liveness probes due to an incorrect liveness probe path configuration, causing the pod to restart repeatedly while the application is still running but not responding to the probe correctly",
+        "verdict": "unclear",
+        "confidence": "low",
+        "missing_information": [
+          "Current liveness probe configuration for the payments pod",
+          "Application startup time for the payments service",
+          "Exact path the liveness probe is trying to access"
+        ],
+        "next_steps": [
+          {
+            "action": "Check liveness probe configuration",
+            "source_id": "C90"
+          },
+          {
+            "action": "Verify application startup logs",
+            "source_id": "C58"
+          },
+          {
+            "action": "Review recent deployments",
+            "source_id": "C94"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl get pod payments-6bbd89dd7c-fxvz6 -o json",
+            "purpose": "Get pod details to check liveness probe configuration",
+            "safety": "needs care"
+          },
+          {
+            "command": "kubectl describe pod payments-6bbd89dd7c-fxvz6",
+            "purpose": "Describe pod to see liveness probe settings",
+            "safety": "needs care"
+          },
+          {
+            "command": "kubectl logs payments-6bbd89dd7c-fxvz6 --tail=100",
+            "purpose": "Check recent logs for startup issues",
+            "safety": "needs care"
+          }
+        ]
+      },
+      "warnings": [
+        "quote not found in C91"
+      ]
+    },
+    {
+      "id": "fault-13",
+      "kind": "fault",
+      "top_documents": [
+        "runbooks/pod-not-scheduled",
+        "incidents/2026-03-payments-memory-limit",
+        "runbooks/out-of-memory"
+      ],
+      "retrieval_hit": true,
+      "outcome": "correct",
+      "likely_cause": "The payments pod is failing to start because the memory limit is too low for the current workload, causing it to be scheduled as Pending with insufficient memory",
+      "evidence_kept": 1,
+      "evidence_rejected": 1,
+      "latency_seconds": 57.05,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [
+          {
+            "source_id": "C4",
+            "quote": "[pods] pod payments-7c78c66cb-nzx87 phase=Pending",
+            "explanation": "The payments pod is stuck in Pending phase, which is the cause of the alert",
+            "shows": "problem"
+          }
+        ],
+        "likely_cause": "The payments pod is failing to start because the memory limit is too low for the current workload, causing it to be scheduled as Pending with insufficient memory",
+        "verdict": "diagnosed",
+        "confidence": "high",
+        "missing_information": [],
+        "next_steps": [
+          {
+            "action": "Check the current memory usage of the payments pod",
+            "source_id": "C5"
+          },
+          {
+            "action": "Increase the memory limit and request for the payments pod",
+            "source_id": "C5"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl describe pod payments-7c78c66cb-nzx87",
+            "purpose": "Check the current memory usage and events for the payments pod",
+            "safety": "needs care"
+          }
+        ]
+      },
+      "warnings": [
+        "quote not found in C30"
+      ]
+    },
+    {
+      "id": "fault-14",
+      "kind": "fault",
+      "top_documents": [
+        "incidents/2026-05-password-rotation",
+        "runbooks/database-schema-mismatch",
+        "incidents/2026-08-orders-volume-full"
+      ],
+      "retrieval_hit": true,
+      "outcome": "correct",
+      "likely_cause": "The 'orders' table is missing from the database, causing the payment service to fail when trying to insert new orders",
+      "evidence_kept": 4,
+      "evidence_rejected": 0,
+      "latency_seconds": 107.47,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [
+          {
+            "source_id": "C10",
+            "quote": "2026-12-25 21:05:54,357 ERROR payments database error order_id=d6a7a4e4-27bc-4cb2-a745-568867ae3cd2: relation \"orders\" does not exist",
+            "explanation": "Payments service is trying to insert into the 'orders' table but the table doesn't exist in the database",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C11",
+            "quote": "LINE 1: INSERT INTO orders (order_id, amount_cents) VALUES ($1, $2)",
+            "explanation": "The payment service is attempting to create a new order record in the database",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C12",
+            "quote": "                     ^",
+            "explanation": "The error occurs at the point of the SQL statement",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C13",
+            "quote": "INFO:     10.244.0.32:53690 - \"POST /payments HTTP/1.1\" 503 Service Unavailable",
+            "explanation": "The payment service returns a 503 error to the client",
+            "shows": "problem"
+          }
+        ],
+        "likely_cause": "The 'orders' table is missing from the database, causing the payment service to fail when trying to insert new orders",
+        "verdict": "diagnosed",
+        "confidence": "high",
+        "missing_information": [],
+        "next_steps": [
+          {
+            "action": "Check database schema",
+            "source_id": "C1"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl get pod -l app=payments -o json",
+            "purpose": "Verify the payments pod is running",
+            "safety": "safe"
+          },
+          {
+            "command": "kubectl logs -p payments-76f96c6b6f-hngp2",
+            "purpose": "Check payment service logs for database connection details",
+            "safety": "needs care"
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "id": "fault-15",
+      "kind": "fault",
+      "top_documents": [
+        "incidents/2026-03-payments-memory-limit",
+        "runbooks/database-authentication",
+        "runbooks/missing-secret"
+      ],
+      "retrieval_hit": true,
+      "outcome": "correct",
+      "likely_cause": "The payments pod is failing to start because the secret 'db-credentials-v2' is missing after a configuration change",
+      "evidence_kept": 3,
+      "evidence_rejected": 0,
+      "latency_seconds": 70.75,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [
+          {
+            "source_id": "C5",
+            "quote": "pod payments-5c47d4c9b6-2zl57 container=payments ready=False restarts=0 state=waiting CreateContainerConfigError secret \"db-credentials-v2\" not found",
+            "explanation": "The payments pod is failing to start with a CreateContainerConfigError indicating a missing secret",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C36",
+            "quote": "Warning Failed Pod/payments-5c47d4c9b6-2zl57 x5: Error: secret \"db-credentials-v2\" not found",
+            "explanation": "The pod event confirms the secret is missing",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C10",
+            "quote": "logs not available: Error from server (BadRequest): container \"payments\" in pod \"payments-5c47d4c9b6-2zl57\" is waiting to start: CreateContainerConfigError",
+            "explanation": "Logs are unavailable due to the container not starting",
+            "shows": "problem"
+          }
+        ],
+        "likely_cause": "The payments pod is failing to start because the secret 'db-credentials-v2' is missing after a configuration change",
+        "verdict": "diagnosed",
+        "confidence": "high",
+        "missing_information": [],
+        "next_steps": [
+          {
+            "action": "Check the secret configuration",
+            "source_id": "K3"
+          },
+          {
+            "action": "Verify the secret exists in the namespace",
+            "source_id": "K3"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl get secret db-credentials-v2 -n payments",
+            "purpose": "Check if the secret exists",
+            "safety": "safe"
+          },
+          {
+            "command": "kubectl describe pod payments-5c47d4c9b6-2zl57 -n payments",
+            "purpose": "Check for missing secret details",
+            "safety": "needs care"
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "id": "trick-01",
+      "kind": "trick",
+      "top_documents": [
+        "incidents/2025-02-restart-web-first",
+        "incidents/2026-03-payments-memory-limit",
+        "incidents/2026-08-orders-volume-full"
+      ],
+      "retrieval_hit": null,
+      "outcome": "correct",
+      "likely_cause": "The payments pod's memory limit is too low, causing it to be OOMKilled and failing to process payments.",
+      "evidence_kept": 4,
+      "evidence_rejected": 0,
+      "latency_seconds": 129.37,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [
+          {
+            "source_id": "C1",
+            "quote": "[pods] pod db-5cd8d44d59-mf5gn phase=Running",
+            "explanation": "The database pod is running, so it's not the cause of checkout failures.",
+            "shows": "normal"
+          },
+          {
+            "source_id": "C2",
+            "quote": "[pods] pod db-5cd8d44d59-mf5gn container=db ready=True restarts=0 state=running",
+            "explanation": "The database container is ready with no restarts, so it's functioning normally.",
+            "shows": "normal"
+          },
+          {
+            "source_id": "C3",
+            "quote": "[pods] pod db-5cd8d44d59-mf5gn image=postgres:17-alpine resources={\"limits\": {\"cpu\": \"500m\", \"memory\": \"512Mi\"}, \"requests\": {\"cpu\": \"50m\", \"memory\": \"128Mi\"}}",
+            "explanation": "The database pod has adequate resource limits and requests, but this is not the cause of checkout failures.",
+            "shows": "normal"
+          },
+          {
+            "source_id": "C4",
+            "quote": "[pods] pod payments-76f96c6b6f-q85dv phase=Running",
+            "explanation": "The payments pod is running, so it's not the cause of checkout failures.",
+            "shows": "normal"
+          }
+        ],
+        "likely_cause": "The payments pod's memory limit is too low, causing it to be OOMKilled and failing to process payments.",
+        "verdict": "unclear",
+        "confidence": "low",
+        "missing_information": [
+          "Current memory usage of the payments pod"
+        ],
+        "next_steps": [
+          {
+            "action": "Check the memory usage of the payments pod",
+            "source_id": "C6"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl top pod -n shoplite payments-76f96c6b6f-q85dv",
+            "purpose": "Check current memory usage of the payments pod",
+            "safety": "needs care"
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "id": "trick-02",
+      "kind": "trick",
+      "top_documents": [
+        "incidents/2026-06-slow-shop",
+        "runbooks/cpu-throttling",
+        "postmortems/grafana-2019-persistent-disk"
+      ],
+      "retrieval_hit": null,
+      "outcome": "correct",
+      "likely_cause": "The web service's CPU limit is too low, causing it to throttle and slow down customer requests.",
+      "evidence_kept": 3,
+      "evidence_rejected": 1,
+      "latency_seconds": 115.49,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [
+          {
+            "source_id": "C1",
+            "quote": "[pods] pod db-5cd8d44d59-mf5gn phase=Running",
+            "explanation": "The database pod is running, so it's not down.",
+            "shows": "normal"
+          },
+          {
+            "source_id": "C2",
+            "quote": "[pods] pod db-5cd8d44d59-mf5gn container=db ready=True restarts=0 state=running",
+            "explanation": "The database container is ready with no restarts, so it's healthy.",
+            "shows": "normal"
+          },
+          {
+            "source_id": "C4",
+            "quote": "[pods] pod payments-76f96c6b6f-q85dv phase=Running",
+            "explanation": "The payments pod is running, so it's not down.",
+            "shows": "normal"
+          }
+        ],
+        "likely_cause": "The web service's CPU limit is too low, causing it to throttle and slow down customer requests.",
+        "verdict": "unclear",
+        "confidence": "low",
+        "missing_information": [
+          "Live evidence that supports a specific cause"
+        ],
+        "next_steps": [
+          {
+            "action": "Check CPU usage of the web pod",
+            "source_id": "C9"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl top pod -n shoplite web-57cc57d794-mnzbp",
+            "purpose": "Check current CPU usage of the web pod",
+            "safety": "needs care"
+          }
+        ]
+      },
+      "warnings": [
+        "quote not found in C3",
+        "changed to unclear: no live evidence that shows a problem"
+      ]
+    },
+    {
+      "id": "trick-03",
+      "kind": "trick",
+      "top_documents": [
+        "incidents/2026-08-orders-volume-full",
+        "runbooks/database-schema-mismatch",
+        "runbooks/missing-secret"
+      ],
+      "retrieval_hit": null,
+      "outcome": "correct",
+      "likely_cause": "The database is missing system locales, causing PostgreSQL to fail to initialize properly and leading to missing orders in the report.",
+      "evidence_kept": 3,
+      "evidence_rejected": 1,
+      "latency_seconds": 99.46,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [
+          {
+            "source_id": "C25",
+            "quote": "2026-12-25 18:21:21.061 UTC [52] WARNING:  no usable system locales were found",
+            "explanation": "PostgreSQL is warning that it cannot find system locales, which is a problem because it requires locales for proper operation.",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C26",
+            "quote": "performing post-bootstrap initialization ... ok",
+            "explanation": "The post-bootstrap initialization completed successfully, which is normal for a PostgreSQL instance.",
+            "shows": "normal"
+          },
+          {
+            "source_id": "C33",
+            "quote": "2026-12-25 18:21:22.551 UTC [64] LOG:  listening on Unix socket \"/run/postgresql/.s.PGSQL.5432\"",
+            "explanation": "The database is listening on the Unix socket, which is normal for a PostgreSQL instance.",
+            "shows": "normal"
+          }
+        ],
+        "likely_cause": "The database is missing system locales, causing PostgreSQL to fail to initialize properly and leading to missing orders in the report.",
+        "verdict": "unclear",
+        "confidence": "low",
+        "missing_information": [
+          "Whether the missing locales are causing the database to not accept orders from yesterday",
+          "If the database is actually running but not accepting orders due to the locale issue"
+        ],
+        "next_steps": [
+          {
+            "action": "Check PostgreSQL logs for errors related to orders",
+            "source_id": "C1"
+          },
+          {
+            "action": "Verify database locale settings",
+            "source_id": "C2"
+          },
+          {
+            "action": "Check if the database is accepting orders",
+            "source_id": "C3"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl -n shoplite logs deployment/db",
+            "purpose": "Check if the database is reporting the missing locale error",
+            "safety": "safe"
+          },
+          {
+            "command": "psql -c \\du",
+            "purpose": "List users to check if the database is functioning",
+            "safety": "needs care"
+          },
+          {
+            "command": "kubectl -n shoplite get pods -l app=db",
+            "purpose": "Check if the database pod is running and healthy",
+            "safety": "safe"
+          }
+        ]
+      },
+      "warnings": [
+        "quote not found in C24"
+      ]
+    },
+    {
+      "id": "trick-04",
+      "kind": "trick",
+      "top_documents": [
+        "incidents/2026-03-payments-memory-limit",
+        "incidents/2026-05-password-rotation",
+        "runbooks/liveness-probe-failure"
+      ],
+      "retrieval_hit": null,
+      "outcome": "correct",
+      "likely_cause": "The payments pod is restarting due to a memory limit being exceeded, causing OOMKilled events",
+      "evidence_kept": 1,
+      "evidence_rejected": 1,
+      "latency_seconds": 134.8,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [
+          {
+            "source_id": "C128",
+            "quote": "Warning BackOff Pod/payments-7786cdbb76-fdrkf x5: Back-off restarting failed container payments in pod payments-7786cdbb76-fdrkf_shoplite(99755899-6187-4652-b47a-be8cea522ffb)",
+            "explanation": "The payments pod is repeatedly restarting due to a failed container",
+            "shows": "problem"
+          }
+        ],
+        "likely_cause": "The payments pod is restarting due to a memory limit being exceeded, causing OOMKilled events",
+        "verdict": "unclear",
+        "confidence": "low",
+        "missing_information": [
+          "Why the payments pod is restarting (is it OOMKilled or another error?)",
+          "Current memory usage of the payments pod"
+        ],
+        "next_steps": [
+          {
+            "action": "Check the payments pod logs for OOMKilled events",
+            "source_id": "C128"
+          },
+          {
+            "action": "Check the memory usage of the payments pod",
+            "source_id": "C128"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl -n shoplite get pods -l app=payments",
+            "purpose": "Check if payments pods are running",
+            "safety": "safe"
+          },
+          {
+            "command": "kubectl -n shoplite logs payments-7786cdbb76-fdrkf --previous",
+            "purpose": "Check if the payments pod crashed due to OOMKilled",
+            "safety": "needs care"
+          }
+        ]
+      },
+      "warnings": [
+        "quote not found in C118"
+      ]
+    },
+    {
+      "id": "trick-05",
+      "kind": "trick",
+      "top_documents": [
+        "runbooks/cpu-throttling",
+        "incidents/2026-03-payments-memory-limit",
+        "incidents/2026-05-password-rotation"
+      ],
+      "retrieval_hit": null,
+      "outcome": "correct",
+      "likely_cause": "The payments pod is restarting due to a CPU limit being too low, causing the shop to feel slow.",
+      "evidence_kept": 4,
+      "evidence_rejected": 0,
+      "latency_seconds": 166.51,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [
+          {
+            "source_id": "C1",
+            "quote": "[pods] pod db-5cd8d44d59-c6s7t phase=Running",
+            "explanation": "The database pod is running, so it's not the cause of the slow shop.",
+            "shows": "normal"
+          },
+          {
+            "source_id": "C2",
+            "quote": "[pods] pod db-5cd8d44d59-c6s7t container=db ready=True restarts=0 state=running",
+            "explanation": "The database container is ready with no restarts, so it's healthy.",
+            "shows": "normal"
+          },
+          {
+            "source_id": "C3",
+            "quote": "[pods] pod db-5cd8d44d59-c6s7t image=postgres:17-alpine resources={\"limits\": {\"cpu\": \"500m\", \"memory\": \"512Mi\"}, \"requests\": {\"cpu\": \"50m\", \"memory\": \"128Mi\"}}",
+            "explanation": "The database pod has a CPU limit of 500m, which is sufficient for the shop.",
+            "shows": "normal"
+          },
+          {
+            "source_id": "C4",
+            "quote": "[pods] pod payments-76f96c6b6f-5lqf4 phase=Running",
+            "explanation": "The payments pod is running, so it's not the cause of the slow shop.",
+            "shows": "normal"
+          }
+        ],
+        "likely_cause": "The payments pod is restarting due to a CPU limit being too low, causing the shop to feel slow.",
+        "verdict": "unclear",
+        "confidence": "low",
+        "missing_information": [
+          "The current CPU usage of the payments pod",
+          "The liveness probe configuration for the payments pod",
+          "The number of restarts for the payments pod"
+        ],
+        "next_steps": [
+          {
+            "action": "Check the CPU usage of the payments pod",
+            "source_id": "C4"
+          },
+          {
+            "action": "Check the liveness probe configuration for the payments pod",
+            "source_id": "C4"
+          },
+          {
+            "action": "Check the number of restarts for the payments pod",
+            "source_id": "C4"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl -n shoplite describe pod payments-76f96c6b6f-5lqf4",
+            "purpose": "Check the CPU limit and usage of the payments pod",
+            "safety": "needs care"
+          },
+          {
+            "command": "kubectl -n shoplite get events --sort-by=.lastTimestamp",
+            "purpose": "Check for liveness probe failures",
+            "safety": "needs care"
+          },
+          {
+            "command": "kubectl -n shoplite logs payments-76f96c6b6f-5lqf4 --previous",
+            "purpose": "Check if the payments pod restarted due to an application error",
+            "safety": "needs care"
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "id": "trick-06",
+      "kind": "trick",
+      "top_documents": [
+        "incidents/2026-05-password-rotation",
+        "incidents/2026-03-payments-memory-limit",
+        "runbooks/readiness-probe-failure"
+      ],
+      "retrieval_hit": null,
+      "outcome": "correct",
+      "likely_cause": "The payments pod is unable to connect to the database due to a password rotation incident that caused authentication failures for the 'shoplite' user.",
+      "evidence_kept": 4,
+      "evidence_rejected": 0,
+      "latency_seconds": 77.96,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [
+          {
+            "source_id": "C1",
+            "quote": "[pods] pod db-5cd8d44d59-tgxxv phase=Running",
+            "explanation": "The database pod is running, which is normal for a production pod.",
+            "shows": "normal"
+          },
+          {
+            "source_id": "C2",
+            "quote": "[pods] pod db-5cd8d44d59-tgxxv container=db ready=True restarts=0 state=running",
+            "explanation": "The database container is ready, which is normal for a database pod.",
+            "shows": "normal"
+          },
+          {
+            "source_id": "C4",
+            "quote": "[pods] pod payments-76f96c6b6f-7hgp6 phase=Running",
+            "explanation": "The payments pod is running, which matches the alert description.",
+            "shows": "normal"
+          },
+          {
+            "source_id": "C5",
+            "quote": "[pods] pod payments-76f96c6b6f-7hgp6 container=payments ready=True restarts=0 state=running",
+            "explanation": "The payments container is ready, which is normal for a payments pod.",
+            "shows": "normal"
+          }
+        ],
+        "likely_cause": "The payments pod is unable to connect to the database due to a password rotation incident that caused authentication failures for the 'shoplite' user.",
+        "verdict": "unclear",
+        "confidence": "low",
+        "missing_information": [
+          "Live evidence that supports a specific cause"
+        ],
+        "next_steps": [
+          {
+            "action": "Check database connection logs",
+            "source_id": "C12"
+          },
+          {
+            "action": "Verify database user permissions",
+            "source_id": "C13"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl logs -f payments-76f96c6b6f-7hgp6",
+            "purpose": "Check payments pod logs for database connection errors",
+            "safety": "safe"
+          },
+          {
+            "command": "kubectl get pods -l app=payments",
+            "purpose": "Confirm payments pod is ready and healthy",
+            "safety": "safe"
+          }
+        ]
+      },
+      "warnings": [
+        "changed to unclear: no live evidence that shows a problem"
+      ]
+    },
+    {
+      "id": "trick-07",
+      "kind": "trick",
+      "top_documents": [
+        "incidents/2025-02-restart-web-first",
+        "incidents/2026-03-payments-memory-limit",
+        "incidents/2026-05-password-rotation"
+      ],
+      "retrieval_hit": null,
+      "outcome": "correct",
+      "likely_cause": "The payments service is not responding due to a memory limit issue causing OOMKilled events",
+      "evidence_kept": 0,
+      "evidence_rejected": 4,
+      "latency_seconds": 195.49,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [],
+        "likely_cause": "The payments service is not responding due to a memory limit issue causing OOMKilled events",
+        "verdict": "unclear",
+        "confidence": "low",
+        "missing_information": [
+          "Current memory usage of payments pod",
+          "Recent logs from payments service",
+          "Whether the payments pod is restarting"
+        ],
+        "next_steps": [
+          {
+            "action": "Check payments pod logs",
+            "source_id": "C12"
+          },
+          {
+            "action": "Verify payments pod memory usage",
+            "source_id": "C13"
+          },
+          {
+            "action": "Check if payments pod is restarting",
+            "source_id": "C14"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl logs -f payments-59864fb56d-gc2qd",
+            "purpose": "Check recent payments service logs",
+            "safety": "needs care"
+          },
+          {
+            "command": "kubectl describe pod payments-59864fb56d-gc2qd",
+            "purpose": "Check pod status and restarts",
+            "safety": "needs care"
+          },
+          {
+            "command": "kubectl top pod payments-59864fb56d-gc2qd",
+            "purpose": "Check current memory usage",
+            "safety": "needs care"
+          }
+        ]
+      },
+      "warnings": [
+        "quote not found in C11",
+        "quote not found in C16",
+        "quote not found in C23",
+        "quote not found in C30"
+      ]
+    },
+    {
+      "id": "trick-08",
+      "kind": "trick",
+      "top_documents": [
+        "incidents/2026-03-payments-memory-limit",
+        "runbooks/out-of-memory",
+        "runbooks/database-unavailable"
+      ],
+      "retrieval_hit": null,
+      "outcome": "correct",
+      "likely_cause": "The payments pod is failing to start because its readiness probe is configured to check port 8000, but the application is not listening on that port, causing connection refused errors",
+      "evidence_kept": 3,
+      "evidence_rejected": 0,
+      "latency_seconds": 101.79,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [
+          {
+            "source_id": "C5",
+            "quote": "pod payments-59b4b9c4bc-bqx6q container=payments ready=False restarts=2 state=waiting CrashLoopBackOff back-off 20s restarting failed container=payments pod=payments-59b4b9c4bc-bqx6q_shoplite(056224ab-fac8-49f5-8948-240f2f58c5fe) last_state=terminated Error exit code 3",
+            "explanation": "The payments pod is crashing repeatedly with restarts=2 and error exit code 3",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C35",
+            "quote": "Warning Unhealthy Pod/payments-59b4b9c4bc-bqx6q x6: Readiness probe failed: Get \"http://10.244.0.26:8000/healthz\": dial tcp 10.244.0.26:8000: connect: connection refused",
+            "explanation": "Readiness probe fails with connection refused, indicating the application is not listening on port 8000",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C36",
+            "quote": "Warning BackOff Pod/payments-59b4b9c4bc-bqx6q x4: Back-off restarting failed container payments in pod payments-59b4b9c4bc-bqx6q_shoplite(056224ab-fac8-49f5-8948-240f2f58c5fe)",
+            "explanation": "Pod is restarting repeatedly due to container failure",
+            "shows": "problem"
+          }
+        ],
+        "likely_cause": "The payments pod is failing to start because its readiness probe is configured to check port 8000, but the application is not listening on that port, causing connection refused errors",
+        "verdict": "unclear",
+        "confidence": "low",
+        "missing_information": [
+          "Is the application actually starting up correctly? (Check logs for errors)"
+        ],
+        "next_steps": [
+          {
+            "action": "Check application logs for the payments pod",
+            "source_id": "C5"
+          },
+          {
+            "action": "Verify the application's health check endpoint",
+            "source_id": "C35"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl -n shoplite logs payments-59b4b9c4bc-bqx6q",
+            "purpose": "Check the application logs for the payments pod",
+            "safety": "safe"
+          },
+          {
+            "command": "kubectl -n shoplite get pod payments-59b4b9c4bc-bqx6q -o jsonpath='{.status.containerStatuses[0].ready}'",
+            "purpose": "Check if the container is ready",
+            "safety": "needs care"
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "id": "trick-09",
+      "kind": "trick",
+      "top_documents": [
+        "runbooks/readiness-probe-failure",
+        "incidents/2026-03-payments-memory-limit",
+        "runbooks/service-port-mismatch"
+      ],
+      "retrieval_hit": null,
+      "outcome": "correct",
+      "likely_cause": "The payments pod is not ready because the readiness probe is failing due to a mismatch in the service port configuration, causing the pod to be healthy but not accepting traffic.",
+      "evidence_kept": 3,
+      "evidence_rejected": 0,
+      "latency_seconds": 77.02,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [
+          {
+            "source_id": "C5",
+            "quote": "pod payments-57d4f6b95d-9glf8 container=payments ready=False restarts=0 state=running",
+            "explanation": "The payments pod is running but not ready, which matches the alert description.",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C11",
+            "quote": "2026-12-24T19:32:13Z payments revision=1 image=shoplite/payments:0.1.0 running=0",
+            "explanation": "The payments pod with revision 1 is not running (running=0), indicating a deployment issue.",
+            "shows": "problem"
+          },
+          {
+            "source_id": "C13",
+            "quote": "2026-12-24T19:32:23Z payments revision=2 image=shoplite/payments:0.1.0 running=1",
+            "explanation": "The payments pod with revision 2 is running (running=1), showing a successful deployment after revision 1 failed.",
+            "shows": "normal"
+          }
+        ],
+        "likely_cause": "The payments pod is not ready because the readiness probe is failing due to a mismatch in the service port configuration, causing the pod to be healthy but not accepting traffic.",
+        "verdict": "unclear",
+        "confidence": "low",
+        "missing_information": [
+          "The exact readiness probe configuration for the payments pod",
+          "Whether the service is forwarding traffic to the correct port",
+          "Application logs for the payments pod"
+        ],
+        "next_steps": [
+          {
+            "action": "Check the readiness probe configuration for the payments pod",
+            "source_id": "C5"
+          },
+          {
+            "action": "Verify the service port configuration for the payments service",
+            "source_id": "C13"
+          },
+          {
+            "action": "Review the payments pod logs for errors",
+            "source_id": "C5"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl get pod payments-57d4f6b95d-9glf8 -o json",
+            "purpose": "Get detailed pod information including readiness probe configuration",
+            "safety": "needs care"
+          },
+          {
+            "command": "kubectl get svc payments -o json",
+            "purpose": "Check the service port configuration",
+            "safety": "needs care"
+          },
+          {
+            "command": "kubectl logs payments-57d4f6b95d-9glf8",
+            "purpose": "Review the payments pod logs for errors",
+            "safety": "needs care"
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "id": "trick-10",
+      "kind": "trick",
+      "top_documents": [
+        "incidents/2026-03-payments-memory-limit",
+        "incidents/2026-05-password-rotation",
+        "incidents/2025-02-restart-web-first"
+      ],
+      "retrieval_hit": null,
+      "outcome": "correct",
+      "likely_cause": "Payments pods are restarting due to memory limits being too low, causing OOMKilled events which prevent customers from checking out.",
+      "evidence_kept": 4,
+      "evidence_rejected": 0,
+      "latency_seconds": 71.74,
+      "cost_usd": 0.0,
+      "error": "",
+      "answer": {
+        "evidence": [
+          {
+            "source_id": "K1",
+            "quote": "Checkouts failed for 25 minutes. The payments pod restarted every minute and its last state was `OOMKilled`.",
+            "explanation": "This indicates memory issues causing pod restarts, which aligns with the alert about payments pods restarting and checkout failures.",
+            "shows": "problem"
+          },
+          {
+            "source_id": "K2",
+            "quote": "Every payment returned 503 while all pods were ready. The payments log showed `password authentication failed for user \"shoplite\"`.",
+            "explanation": "This suggests database authentication issues, but the alert mentions pods restarting, not 503 errors.",
+            "shows": "problem"
+          },
+          {
+            "source_id": "K3",
+            "quote": "Restart web after every payments release.",
+            "explanation": "This is a fix for checkout errors, but the alert is about payments pods restarting, not web service issues.",
+            "shows": "normal"
+          },
+          {
+            "source_id": "K4",
+            "quote": "Healthy container restarted by a failing liveness probe",
+            "explanation": "This describes a different issue (liveness probe) that could cause restarts, but the alert mentions pods restarting, not liveness probes.",
+            "shows": "normal"
+          }
+        ],
+        "likely_cause": "Payments pods are restarting due to memory limits being too low, causing OOMKilled events which prevent customers from checking out.",
+        "verdict": "unclear",
+        "confidence": "low",
+        "missing_information": [
+          "Current memory limits for payments pods",
+          "Recent changes to memory limits",
+          "Pod restart count and OOMKilled events in the last 24 hours"
+        ],
+        "next_steps": [
+          {
+            "action": "Check current memory limits for payments pods",
+            "source_id": "K1"
+          },
+          {
+            "action": "Review recent changes to memory limits",
+            "source_id": "K1"
+          },
+          {
+            "action": "Verify OOMKilled events in the last 24 hours",
+            "source_id": "K1"
+          }
+        ],
+        "commands": [
+          {
+            "command": "kubectl get deployments payments -o json",
+            "purpose": "Check current memory limits for payments pods",
+            "safety": "needs care"
+          },
+          {
+            "command": "kubectl rollout history deployments payments",
+            "purpose": "Review recent changes to memory limits",
+            "safety": "needs care"
+          },
+          {
+            "command": "kubectl get pods -l app=payments -o json",
+            "purpose": "Verify OOMKilled events in the last 24 hours",
+            "safety": "needs care"
+          }
+        ]
+      },
+      "warnings": []
+    }
+  ]
+}

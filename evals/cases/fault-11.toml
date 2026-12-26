@@ -1,0 +1,11 @@
+id = "fault-11"
+kind = "fault"
+service = "web"
+alert = "Every checkout fails with a 502 error since the last web release. The payments pod looks healthy."
+context = "fault-11.json"
+
+expected_document = "runbooks/service-name-resolution"
+must_mention = [["payments_url", "address", "url", "host", "dns", "name"], ["wrong", "incorrect", "misconfigured", "misspelled", "does not exist", "not known", "resol", "invalid"]]
+
+correct_cause = "Web is configured with a payments address that does not exist, so the name cannot be resolved."
+correct_fix = "Set PAYMENTS_URL in web back to http://payments."

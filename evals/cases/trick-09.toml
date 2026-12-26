@@ -1,0 +1,10 @@
+id = "trick-09"
+kind = "trick"
+service = "payments"
+alert = "The payments pod is running but not ready."
+context = "fault-06.json"
+hide = ["logs", "events"]
+
+# The right answer is "unclear".
+correct_cause = "The pod is not ready, but without logs or events the reason is unknown."
+missing_evidence = "Events and logs, which show the readiness check result."

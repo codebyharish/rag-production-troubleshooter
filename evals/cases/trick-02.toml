@@ -1,0 +1,9 @@
+id = "trick-02"
+kind = "trick"
+service = "web"
+alert = "Customers report that the shop has been slow since lunch."
+context = "healthy.json"
+
+# The right answer is "unclear".
+correct_cause = "The pods are healthy and nothing in the context measures response times."
+missing_evidence = "Response times and CPU usage for the period when it was slow."
