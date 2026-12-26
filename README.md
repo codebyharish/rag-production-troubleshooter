@@ -31,6 +31,10 @@ in [evals/results.md](evals/results.md).
 
 ![The page after a real diagnosis of fault 1, out of memory](docs/screenshot.png)
 
+This is ShopLite, the practice shop that gets broken on purpose:
+
+![The ShopLite product page](docs/shoplite.png)
+
 ## How it works
 
 ```mermaid

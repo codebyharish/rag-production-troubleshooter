@@ -8,6 +8,7 @@ Read in this order. After each part, close the file and explain it out loud.
 |---|---|---|
 | `payments/app.py` | Saves an order | Why does `/healthz` not check the database? |
 | `web/app.py` | Pages, cart, checkout | What does the customer see when payments is down? |
+| `web/layout.html` | The look of every shop page, the drawings, a little JavaScript | Why does the shop still work without JavaScript? |
 | `k8s/payments.yaml` | How Kubernetes runs it | Requests and limits; readiness and liveness probes |
 | `k8s/db.yaml` | The database | Why is the volume in memory? |
 | `cluster.py` | Builds, deploys, resets | Why is the password random and not in Git? |
