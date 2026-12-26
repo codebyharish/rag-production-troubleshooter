@@ -2,9 +2,11 @@
 
 import logging
 import time
+from pathlib import Path
 
 import psycopg
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from app.assistant import Answer, AssistantError, diagnose
@@ -22,6 +24,11 @@ app = FastAPI(title="Troubleshooting assistant")
 class AlertRequest(BaseModel):
     alert: str = Field(min_length=3, max_length=2000)
     service: str = Field(pattern=r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
+
+
+@app.get("/", include_in_schema=False)
+def page() -> FileResponse:
+    return FileResponse(Path(__file__).with_name("page.html"))
 
 
 @app.get("/healthz")

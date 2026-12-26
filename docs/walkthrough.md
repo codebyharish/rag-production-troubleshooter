@@ -26,7 +26,7 @@ Your notes from this become your runbooks and ground truth.
 
 ## 3. The assistant (`app/`), in the order a request flows
 
-1. `main.py`: receives the alert
+1. `page.html` and `main.py`: the page sends the alert, and the API receives it
 2. `context.py`: reads the cluster. Two safeguards: a list of allowed verbs in code, and
    `reader.yaml`, where Kubernetes itself refuses changes.
 3. `retrieval.py`: builds the search text, then searches

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troubleshooting assistant</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: light-dark(#f4f6f8, #14181d); --card: light-dark(#ffffff, #1d232a);
+    --text: light-dark(#1b2430, #e6eaef); --muted: light-dark(#566270, #a3afbc);
+    --line: light-dark(#d5dbe1, #36404b); --accent: light-dark(#0b5cad, #7db8f5);
+    --good: light-dark(#17693a, #79d29b); --warn: light-dark(#8a4b00, #f0b25f);
+    --bad: light-dark(#a32020, #f59a9a);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0; }
+  h2 { font-size: 1.05rem; margin: 28px 0 8px; }
+  p { margin: 4px 0; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 20px; margin-top: 20px; }
+  label { display: block; font-weight: 600; margin-bottom: 4px; }
+  textarea, select { width: 100%; padding: 10px; font: inherit; color: inherit; background: var(--page); border: 1px solid var(--line); border-radius: 6px; }
+  .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; margin-top: 14px; }
+  .row > div { flex: 1 1 180px; }
+  button { padding: 11px 22px; font: inherit; font-weight: 600; border: 0; border-radius: 6px; background: var(--accent); color: var(--card); cursor: pointer; }
+  button:disabled { opacity: .55; cursor: wait; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .verdict { font-weight: 700; }
+  .diagnosed { color: var(--good); } .unclear { color: var(--warn); } .error { color: var(--bad); }
+  .cause { font-size: 1.2rem; }
+  ul, ol { margin: 0; padding-left: 22px; }
+  li { margin-bottom: 12px; }
+  code { display: block; font: .85rem/1.5 ui-monospace, Consolas, monospace; background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Troubleshooting assistant</h1>
+  <p class="muted">Reads the ShopLite cluster and the runbooks, then suggests a cause. It never runs a command.</p>
+
+  <form class="card" id="form">
+    <label for="alert">Alert</label>
+    <textarea id="alert" rows="3" required minlength="3" maxlength="2000"
+      placeholder="Example: Payments pods keep restarting and customers cannot check out."></textarea>
+    <div class="row">
+      <div>
+        <label for="service">Service</label>
+        <select id="service"><option>payments</option><option>web</option><option>db</option></select>
+      </div>
+      <button id="submit">Diagnose</button>
+    </div>
+  </form>
+
+  <p id="status" role="status" style="margin-top: 20px"></p>
+  <section class="card" id="result" aria-label="Diagnosis" hidden></section>
+</main>
+<script>
+const byId = (id) => document.getElementById(id);
+
+// Logs and model answers are untrusted text, so they are only ever added as text, not as HTML.
+function add(parent, tag, text, className = "") {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  element.className = className;
+  parent.append(element);
+  return element;
+}
+
+function addList(parent, title, items, tag, fill) {
+  if (!items.length) return;
+  add(parent, "h2", title);
+  const list = add(parent, tag, "");
+  for (const item of items) fill(add(list, "li", ""), item);
+}
+
+function show({ diagnosis, sources, warnings, usage }) {
+  const box = byId("result");
+  box.replaceChildren();
+  const found = diagnosis.verdict === "diagnosed";
+  add(box, "p", found ? `Cause found, ${diagnosis.confidence} confidence` : "Unclear: not enough evidence",
+      `verdict ${diagnosis.verdict}`);
+  // The model always writes a cause. If the verdict is "unclear", it is only a guess.
+  add(box, "p", found ? diagnosis.likely_cause : `Unconfirmed guess: ${diagnosis.likely_cause}`,
+      found ? "cause" : "muted");
+  addList(box, "What is missing", diagnosis.missing_information, "ul", (li, text) => add(li, "span", text));
+  addList(box, "Evidence", diagnosis.evidence, "ul", (li, item) => {
+    add(li, "span", item.explanation);
+    add(li, "code", item.quote);
+    const live = item.source_id.startsWith("C");
+    add(li, "span", `Source ${item.source_id}: ${live ? "live cluster" : sources[item.source_id]}`, "muted");
+  });
+  addList(box, "Next steps", diagnosis.next_steps, "ol", (li, step) => {
+    add(li, "div", step.action);
+    add(li, "span", `Source ${step.source_id}: ${sources[step.source_id]}`, "muted");
+  });
+  addList(box, "Suggested commands", diagnosis.commands, "ul", (li, item) => {
+    add(li, "span", `${item.purpose} (${item.safety})`);
+    add(li, "code", item.command);
+  });
+  addList(box, "Checks", warnings, "ul", (li, text) => add(li, "span", text));
+  add(box, "p", `${usage.model}, ${usage.latency_seconds} s, ` +
+      `${usage.input_tokens + usage.output_tokens} tokens, $${usage.cost_usd.toFixed(2)}`, "muted");
+  box.hidden = false;
+}
+
+byId("form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const status = byId("status");
+  const start = Date.now();
+  const tick = () => {
+    const seconds = Math.round((Date.now() - start) / 1000);
+    status.textContent = `Reading the cluster and thinking: ${seconds} s. This often takes about 2 minutes.`;
+  };
+  byId("submit").disabled = true;
+  byId("result").hidden = true;
+  status.className = "";
+  tick();
+  const timer = setInterval(tick, 1000);
+  try {
+    const response = await fetch("/diagnose", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ alert: byId("alert").value, service: byId("service").value }),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(typeof body.detail === "string" ? body.detail : `the server returned ${response.status}`);
+    }
+    show(body);
+    status.textContent = "";
+  } catch (error) {
+    status.textContent = `No diagnosis: ${error.message}`;
+    status.className = "error";
+  } finally {
+    clearInterval(timer);
+    byId("submit").disabled = false;
+  }
+});
+</script>
+</body>
+</html>

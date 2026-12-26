@@ -26,7 +26,7 @@ On the same 20 cases, 10 faults and 10 trick cases:
 
 On the 5 faults added later, the current version finds 4 of 5 causes, so 9 of 15 in total.
 Its biggest gain is knowing when not to answer. It still misses real faults, and the
-scoring has limits: read [what fails and why](docs/failures.md). Every run, good or bad, is
+scoring has limits: read [the result for each fault, and what fails and why](docs/failures.md). Every run, good or bad, is
 in [evals/results.md](evals/results.md).
 
 ## How it works
@@ -93,7 +93,8 @@ python -m app.store                    # index the documents in knowledge/
 uvicorn app.main:app --port 8001
 ```
 
-Open http://localhost:8001/docs and try `POST /diagnose`.
+Open http://localhost:8001, type an alert and choose **Diagnose**. An answer often takes about
+2 minutes. The raw API is at http://localhost:8001/docs.
 
 To run the API in Docker with a cluster account that Kubernetes itself limits to
 reading:
