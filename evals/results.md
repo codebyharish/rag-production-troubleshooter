@@ -18,3 +18,4 @@ One row per run, including runs that got worse.
 | 2026-12-25 | add 5 incidents and 3 postmortems | vector | - | 8/15 (53%) | - | - | - | - | - | - | [run](runs/20261225-232655-vector.json) |
 | 2026-12-25 | add 5 incidents and 3 postmortems | hybrid | - | 11/15 (73%) | - | - | - | - | - | - | [run](runs/20261225-232659-hybrid.json) |
 | 2026-12-25 | add 5 incidents and 3 postmortems | rerank | - | 9/15 (60%) | - | - | - | - | - | - | [run](runs/20261225-232721-rerank.json) |
+| 2026-12-26 | hybrid search with incidents and postmortems | hybrid | qwen3:4b | 11/15 (73%) | 9/15 (60%) | 76/92 (83%) | 0/10 (0%) | 0/25 (0%) | 107.5s | $0.0000 | [run](runs/20261226-001512-hybrid.json) |
