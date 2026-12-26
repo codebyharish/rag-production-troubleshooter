@@ -7,7 +7,7 @@ ENV PYTHONUNBUFFERED=1
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app.py .
+COPY app.py layout.html ./
 
 # Do not run as root. A numeric id lets Kubernetes check this too.
 USER 10001

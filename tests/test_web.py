@@ -39,7 +39,23 @@ def test_checkout_charges_cart_total_and_empties_cart(client, monkeypatch):
 def test_checkout_reports_payment_failure(client, monkeypatch):
     fake_payments(monkeypatch, 503)
     client.post("/cart/items/1")
-    assert client.post("/checkout").status_code == 502
+    response = client.post("/checkout")
+    assert response.status_code == 502
+    assert "Payment failed" in response.text
+    assert "Coffee mug" in client.get("/cart").text
+
+
+def test_remove_takes_one_piece_out_of_the_cart(client):
+    client.post("/cart/items/1")
+    client.post("/cart/items/1")
+    assert "$12.00</div>" in client.post("/cart/items/1/remove").text
+    assert "empty" in client.post("/cart/items/1/remove").text
+    assert client.post("/cart/items/1/remove").status_code == 200
+
+
+def test_every_product_has_details_and_a_drawing():
+    assert web.DETAILS.keys() == web.PRODUCTS.keys()
+    assert all(f'id="p{product_id}"' in web.LAYOUT for product_id in web.PRODUCTS)
 
 
 def test_empty_cart_cannot_check_out(client):

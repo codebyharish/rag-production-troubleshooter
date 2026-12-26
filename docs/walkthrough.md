@@ -8,6 +8,7 @@ Read in this order. After each part, close the file and explain it out loud.
 |---|---|---|
 | `payments/app.py` | Saves an order | Why does `/healthz` not check the database? |
 | `web/app.py` | Pages, cart, checkout | What does the customer see when payments is down? |
+| `web/layout.html` | The look of every shop page, the drawings, a little JavaScript | Why does the shop still work without JavaScript? |
 | `k8s/payments.yaml` | How Kubernetes runs it | Requests and limits; readiness and liveness probes |
 | `k8s/db.yaml` | The database | Why is the volume in memory? |
 | `cluster.py` | Builds, deploys, resets | Why is the password random and not in Git? |
@@ -26,7 +27,7 @@ Your notes from this become your runbooks and ground truth.
 
 ## 3. The assistant (`app/`), in the order a request flows
 
-1. `main.py`: receives the alert
+1. `page.html` and `main.py`: the page sends the alert, and the API receives it
 2. `context.py`: reads the cluster. Two safeguards: a list of allowed verbs in code, and
    `reader.yaml`, where Kubernetes itself refuses changes.
 3. `retrieval.py`: builds the search text, then searches

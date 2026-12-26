@@ -34,6 +34,12 @@ def client(monkeypatch):
     return TestClient(main.app)
 
 
+def test_page_is_served(client):
+    response = client.get("/")
+    assert response.headers["content-type"].startswith("text/html")
+    assert "Production troubleshooter" in response.text
+
+
 def test_returns_the_answer(client):
     response = client.post("/diagnose", json=REQUEST)
     assert response.status_code == 200

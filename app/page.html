@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Production troubleshooter</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #1b1f23; --soft: #59636e; --rule: #d3d8dd; --side: #f3f5f6;
+    --link: #0a53a0; --good: #1d6b40; --unsure: #8f4d00; --bad: #a12622;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); background: #fff; font: 15px/1.5 "Segoe UI", Arial, sans-serif; }
+  header { padding: 14px 28px; border-bottom: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; }
+  h1 { font-size: 18px; margin: 0; }
+  header p { margin: 0; color: var(--soft); flex: 1; }
+  a { color: var(--link); }
+  .layout { display: grid; grid-template-columns: 330px minmax(0, 1fr); min-height: calc(100vh - 56px); }
+  aside { background: var(--side); border-right: 1px solid var(--rule); padding: 24px 28px; }
+  main { padding: 24px 36px 60px; max-width: 980px; }
+  label, h3 { display: block; font-size: 14px; font-weight: 600; margin: 0 0 5px; }
+  textarea, select { width: 100%; padding: 8px 9px; margin-bottom: 16px; font: inherit; color: inherit; background: #fff; border: 1px solid #929ca6; border-radius: 2px; }
+  textarea { resize: vertical; }
+  #submit { width: 100%; padding: 10px; font: inherit; font-weight: 600; color: #fff; background: var(--link); border: 1px solid var(--link); border-radius: 2px; cursor: pointer; }
+  #submit:hover { background: #083f7a; }
+  #submit:disabled { background: #6d7882; border-color: #6d7882; cursor: wait; }
+  :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+  aside h3 { margin-top: 30px; }
+  aside p { margin: 0 0 8px; color: var(--soft); font-size: 13px; }
+  #examples button { display: block; width: 100%; text-align: left; padding: 8px 0; font: inherit; font-size: 14px; color: var(--link); background: none; border: 0; border-top: 1px solid var(--rule); cursor: pointer; }
+  #examples button:hover { text-decoration: underline; }
+
+  #status { margin: 0; }
+  #status:not(:empty) { margin-bottom: 20px; }
+  .command { white-space: nowrap; }
+
+  h2 { font-size: 20px; margin: 0 0 8px; }
+  .intro { max-width: 640px; }
+  .intro h2 { margin-top: 28px; }
+  .intro h2:first-child { margin-top: 0; }
+  .intro p { margin: 0 0 12px; }
+  .intro table { border-collapse: collapse; width: 100%; margin-bottom: 12px; }
+  .intro th, .intro td { padding: 6px 0; border-top: 1px solid var(--rule); text-align: left; }
+  .intro tr:last-child > * { border-bottom: 1px solid var(--rule); }
+  .intro th { width: 110px; }
+  .intro ol { padding-left: 20px; margin: 0 0 12px; }
+  .intro li { margin-bottom: 10px; }
+  .banner { padding: 9px 14px; color: #fff; font-weight: 600; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; }
+  .banner span + span { font-weight: 400; }
+  .diagnosed { background: var(--good); } .unclear { background: var(--unsure); }
+  .cause { font-size: 21px; line-height: 1.4; margin: 18px 0 22px; max-width: 760px; }
+  .block { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 20px; padding: 16px 0; border-top: 1px solid var(--rule); }
+  .block ol, .block ul { margin: 0; padding: 0; list-style: none; }
+  .block li + li { margin-top: 12px; }
+  .steps { counter-reset: step; }
+  .steps li { counter-increment: step; padding-left: 24px; position: relative; }
+  .steps li::before { content: counter(step) "."; position: absolute; left: 0; font-weight: 600; }
+  .soft { color: var(--soft); font-size: 13px; overflow-wrap: anywhere; }
+  code { display: block; margin: 5px 0 3px; padding: 7px 10px; background: var(--side); border: 1px solid var(--rule); font: 13px/1.5 Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .error { color: var(--bad); font-weight: 600; }
+  @media (max-width: 800px) {
+    .layout { display: block; }
+    header p { flex-basis: 100%; order: 1; }
+    header, aside, main { padding-left: 18px; padding-right: 18px; }
+    aside { border-right: 0; border-bottom: 1px solid var(--rule); }
+    .block { grid-template-columns: 1fr; gap: 4px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Production troubleshooter</h1>
+  <p>Finds out why the ShopLite online shop is broken.</p>
+  <a href="/docs">API</a>
+</header>
+<div class="layout">
+  <aside>
+    <form id="form">
+      <label for="alert">What is going wrong?</label>
+      <textarea id="alert" rows="4" required minlength="3" maxlength="2000"></textarea>
+      <label for="service">Which service?</label>
+      <select id="service">
+        <option value="payments">payments (takes orders)</option>
+        <option value="web">web (shop pages)</option>
+        <option value="db">db (database)</option>
+      </select>
+      <button id="submit">Find the cause</button>
+    </form>
+    <h3>Example alerts</h3>
+    <p>Break the shop first, for example with <b class="command">python -m faults inject 1</b>.</p>
+    <div id="examples"></div>
+  </aside>
+  <main>
+    <p id="status" role="status"></p>
+    <section class="intro" id="intro">
+      <h2>What this website does</h2>
+      <p>When an online shop breaks, an engineer has to read logs and documents to find out why. This website does that first search. You describe the problem, and it tells you <b>the most likely cause, the proof, and what to check next</b>. If the proof is too weak, it says "unclear".</p>
+
+      <h2>What ShopLite is</h2>
+      <p>ShopLite is a small practice shop, built only for this project. It is not a real company. Customers can look at products, fill a cart and check out. It runs on Kubernetes and has three parts:</p>
+      <table>
+        <tr><th scope="row">web</th><td>The shop pages and the cart</td></tr>
+        <tr><th scope="row">payments</th><td>Takes the order at checkout</td></tr>
+        <tr><th scope="row">db</th><td>The database that stores the orders</td></tr>
+      </table>
+      <p>The shop is broken on purpose, in one of 15 ways, to test whether this website finds the cause. <a href="http://localhost:8080">Open the shop</a></p>
+
+      <h2>How it finds the cause</h2>
+      <ol>
+        <li><b>Read the cluster.</b> Pod status, logs, events and recent deploys are collected from Kubernetes, with read-only access.</li>
+        <li><b>Search the documents.</b> Runbooks, past incidents and postmortems that match the alert are found by meaning and by keyword.</li>
+        <li><b>Ask the model.</b> A language model on this PC gets both, and must quote its evidence.</li>
+        <li><b>Check every quote.</b> Quotes that are not in the source are removed. If no live evidence of a problem is left, the answer becomes "unclear".</li>
+      </ol>
+      <p>Commands are only suggested. Nothing is changed in the cluster.</p>
+    </section>
+    <section id="result" aria-label="Diagnosis" hidden></section>
+  </main>
+</div>
+<script>
+const byId = (id) => document.getElementById(id);
+
+const EXAMPLES = [
+  [1, "Payments pods keep restarting and customers cannot check out."],
+  [3, "The new payments pod has not started for several minutes and checkouts are failing."],
+  [14, "All payments fail with a 503 error. Payments and the database are both running."],
+];
+const KINDS = { runbooks: "Runbook", incidents: "Past incident", postmortems: "Postmortem" };
+
+// Logs and model answers are untrusted text, so they are only ever added as text, not as HTML.
+function add(parent, tag, text = "", className = "") {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  element.className = className;
+  parent.append(element);
+  return element;
+}
+
+// One row of the report: a title on the left and a list on the right.
+function addBlock(parent, title, items, fill, className = "") {
+  if (!items.length) return;
+  const block = add(parent, "div", "", "block");
+  add(block, "h3", title);
+  const list = add(block, className ? "ol" : "ul", "", className);
+  for (const item of items) fill(add(list, "li"), item);
+}
+
+// "runbooks/out-of-memory" becomes "Runbook: out of memory".
+function documentName(id) {
+  const [folder, name] = id.split("/");
+  if (!name) return id;
+  // Keep the hyphen in a date such as 2026-03, but not between words.
+  return `${KINDS[folder] ?? folder}: ${name.replace(/-(?!\d)/g, " ")}`;
+}
+
+function sourceName(id, sources) {
+  return id.startsWith("C") ? `Live cluster, line ${id}` : documentName(sources[id]);
+}
+
+function show(answer) {
+  const { diagnosis, sources, usage } = answer;
+  const found = diagnosis.verdict === "diagnosed";
+  const box = byId("result");
+  box.replaceChildren();
+
+  const banner = add(box, "div", "", `banner ${diagnosis.verdict}`);
+  add(banner, "span", found ? "Likely cause found" : "Unclear: not enough evidence");
+  add(banner, "span", `Model's own confidence: ${diagnosis.confidence}`);
+  // The model always writes a cause. If the verdict is "unclear", it is only a guess.
+  if (found) add(box, "p", diagnosis.likely_cause, "cause");
+  else add(box, "p", `Unconfirmed guess: ${diagnosis.likely_cause}`);
+
+  const text = (li, value) => add(li, "span", value);
+  const missing = () => addBlock(box, found ? "Still unknown" : "What is missing", diagnosis.missing_information, text);
+  if (!found) missing();
+  addBlock(box, "Evidence", diagnosis.evidence, (li, item) => {
+    add(li, "span", item.explanation);
+    add(li, "code", item.quote);
+    add(li, "span", sourceName(item.source_id, sources), "soft");
+  });
+  if (found) missing();
+  addBlock(box, "What to do next", diagnosis.next_steps, (li, step) => {
+    add(li, "div", step.action);
+    add(li, "span", `Based on: ${sourceName(step.source_id, sources)}`, "soft");
+    if (step.source_id.startsWith("C")) add(li, "code", sources[step.source_id]);
+  }, "steps");
+  addBlock(box, "Commands to try", diagnosis.commands, (li, item) => {
+    add(li, "span", item.purpose);
+    add(li, "code", item.command);
+    add(li, "span", item.safety === "safe" ? "Marked safe by the model" : "Needs care: check it before running", "soft");
+  });
+
+  const kept = diagnosis.evidence.length;
+  const documents = [...new Set(answer.documents)].map(documentName);
+  addBlock(box, "Documents found", documents, text);
+  addBlock(box, "How it got here", [
+    `Read ${answer.live_lines} lines from the live cluster.`,
+    `Searched the knowledge base and found ${documents.length} documents.`,
+    `Asked ${usage.model} on this PC: ${Math.round(usage.latency_seconds)} seconds, ` +
+      `${usage.input_tokens + usage.output_tokens} tokens, no API fee.`,
+    `Checked the quotes: ${kept} of ${kept + answer.rejected_evidence} are really in their source.`,
+  ], text, "steps");
+  addBlock(box, "Warnings", answer.warnings, text);
+  box.hidden = false;
+}
+
+for (const [fault, alert] of EXAMPLES) {
+  const button = add(byId("examples"), "button", `Fault ${fault}: ${alert}`);
+  button.type = "button";
+  button.addEventListener("click", () => {
+    byId("alert").value = alert;
+    byId("service").value = "payments";
+  });
+}
+
+byId("form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const status = byId("status");
+  const start = Date.now();
+  const tick = () => {
+    const seconds = Math.round((Date.now() - start) / 1000);
+    status.textContent = `Working on it: ${seconds} seconds. An answer usually takes about 2 minutes.`;
+  };
+  byId("submit").disabled = true;
+  byId("result").hidden = true;
+  byId("intro").hidden = false;
+  status.className = "";
+  tick();
+  const timer = setInterval(tick, 1000);
+  try {
+    const response = await fetch("/diagnose", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ alert: byId("alert").value, service: byId("service").value }),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(typeof body.detail === "string" ? body.detail : `the server returned ${response.status}`);
+    }
+    show(body);
+    byId("intro").hidden = true;
+    status.textContent = "";
+  } catch (error) {
+    status.textContent = `No diagnosis: ${error.message}`;
+    status.className = "error";
+  } finally {
+    clearInterval(timer);
+    byId("submit").disabled = false;
+  }
+});
+</script>
+</body>
+</html>

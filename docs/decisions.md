@@ -139,3 +139,18 @@ Each entry: what I chose, what I considered, and why.
 - **Why:** run 4 made 9 confident mistakes in 25 cases and run 7 made 3. A confident wrong
   answer sends the engineer the wrong way, while "unclear" only costs time. Run 6 is close,
   but run 7 is the full system with incidents and postmortems.
+
+## 2026-12-26: Stop at 15 faults
+
+- **Chose:** make 15 faults the final goal.
+- **Considered:** growing to 30, the first plan.
+- **Why:** more faults would add size, but the known failures need better evidence and
+  better checks. Fifteen faults are also few enough to explain each one.
+
+## 2026-12-26: One plain HTML page
+
+- **Chose:** a single HTML file, served by the existing API.
+- **Considered:** Streamlit or React, and only the automatic API page.
+- **Why:** it needs no new library or service, and answers are easier to read than JSON. It
+  also shows how the answer was reached, so a reader can check it. Logs and model answers
+  are added as text, never as HTML, so they cannot run code in the page.
