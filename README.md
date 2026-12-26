@@ -68,6 +68,14 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
+### Start everything at once
+
+After the setup, `ollama pull qwen3:4b` and creating `.env` (see "Run the assistant"),
+double-click `start.bat`. It starts Docker, Ollama, ShopLite, the document database and the
+website, waits until each is ready, and opens the website. ShopLite always starts healthy.
+
+The next two sections do the same by hand.
+
 ### Run ShopLite and break it
 
 ```powershell
