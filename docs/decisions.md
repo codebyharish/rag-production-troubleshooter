@@ -151,5 +151,6 @@ Each entry: what I chose, what I considered, and why.
 
 - **Chose:** a single HTML file, served by the existing API.
 - **Considered:** Streamlit or React, and only the automatic API page.
-- **Why:** it needs no new library or service, and answers are easier to read than JSON. Logs
-  and model answers are added as text, never as HTML, so they cannot run code in the page.
+- **Why:** it needs no new library or service, and answers are easier to read than JSON. It
+  also shows how the answer was reached, so a reader can check it. Logs and model answers
+  are added as text, never as HTML, so they cannot run code in the page.

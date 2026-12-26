@@ -3,65 +3,112 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Troubleshooting assistant</title>
+<title>Production troubleshooter</title>
 <style>
   :root {
-    color-scheme: light dark;
-    --page: light-dark(#f4f6f8, #14181d); --card: light-dark(#ffffff, #1d232a);
-    --text: light-dark(#1b2430, #e6eaef); --muted: light-dark(#566270, #a3afbc);
-    --line: light-dark(#d5dbe1, #36404b); --accent: light-dark(#0b5cad, #7db8f5);
-    --good: light-dark(#17693a, #79d29b); --warn: light-dark(#8a4b00, #f0b25f);
-    --bad: light-dark(#a32020, #f59a9a);
+    color-scheme: light;
+    --ink: #1b1f23; --soft: #59636e; --rule: #d3d8dd; --side: #f3f5f6;
+    --link: #0a53a0; --good: #1d6b40; --unsure: #8f4d00; --bad: #a12622;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
-  main { max-width: 820px; margin: 0 auto; padding: 32px 16px 64px; }
-  h1 { font-size: 1.6rem; margin: 0; }
-  h2 { font-size: 1.05rem; margin: 28px 0 8px; }
-  p { margin: 4px 0; }
-  .muted { color: var(--muted); font-size: .9rem; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 20px; margin-top: 20px; }
-  label { display: block; font-weight: 600; margin-bottom: 4px; }
-  textarea, select { width: 100%; padding: 10px; font: inherit; color: inherit; background: var(--page); border: 1px solid var(--line); border-radius: 6px; }
-  .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; margin-top: 14px; }
-  .row > div { flex: 1 1 180px; }
-  button { padding: 11px 22px; font: inherit; font-weight: 600; border: 0; border-radius: 6px; background: var(--accent); color: var(--card); cursor: pointer; }
-  button:disabled { opacity: .55; cursor: wait; }
-  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .verdict { font-weight: 700; }
-  .diagnosed { color: var(--good); } .unclear { color: var(--warn); } .error { color: var(--bad); }
-  .cause { font-size: 1.2rem; }
-  ul, ol { margin: 0; padding-left: 22px; }
-  li { margin-bottom: 12px; }
-  code { display: block; font: .85rem/1.5 ui-monospace, Consolas, monospace; background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  body { margin: 0; color: var(--ink); background: #fff; font: 15px/1.5 "Segoe UI", Arial, sans-serif; }
+  header { padding: 14px 28px; border-bottom: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; }
+  h1 { font-size: 18px; margin: 0; }
+  header p { margin: 0; color: var(--soft); flex: 1; }
+  a { color: var(--link); }
+  .layout { display: grid; grid-template-columns: 330px minmax(0, 1fr); min-height: calc(100vh - 56px); }
+  aside { background: var(--side); border-right: 1px solid var(--rule); padding: 24px 28px; }
+  main { padding: 24px 36px 60px; max-width: 980px; }
+  label, h3 { display: block; font-size: 14px; font-weight: 600; margin: 0 0 5px; }
+  textarea, select { width: 100%; padding: 8px 9px; margin-bottom: 16px; font: inherit; color: inherit; background: #fff; border: 1px solid #929ca6; border-radius: 2px; }
+  textarea { resize: vertical; }
+  #submit { width: 100%; padding: 10px; font: inherit; font-weight: 600; color: #fff; background: var(--link); border: 1px solid var(--link); border-radius: 2px; cursor: pointer; }
+  #submit:hover { background: #083f7a; }
+  #submit:disabled { background: #6d7882; border-color: #6d7882; cursor: wait; }
+  :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+  aside h3 { margin-top: 30px; }
+  aside p { margin: 0 0 8px; color: var(--soft); font-size: 13px; }
+  #examples button { display: block; width: 100%; text-align: left; padding: 8px 0; font: inherit; font-size: 14px; color: var(--link); background: none; border: 0; border-top: 1px solid var(--rule); cursor: pointer; }
+  #examples button:hover { text-decoration: underline; }
+
+  .command { white-space: nowrap; }
+
+  h2 { font-size: 20px; margin: 0 0 8px; }
+  .intro { max-width: 640px; }
+  .intro ol { padding-left: 20px; }
+  .intro li { margin-bottom: 10px; }
+  .banner { padding: 9px 14px; color: #fff; font-weight: 600; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; }
+  .banner span + span { font-weight: 400; }
+  .diagnosed { background: var(--good); } .unclear { background: var(--unsure); }
+  .cause { font-size: 21px; line-height: 1.4; margin: 18px 0 22px; max-width: 760px; }
+  .block { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 20px; padding: 16px 0; border-top: 1px solid var(--rule); }
+  .block ol, .block ul { margin: 0; padding: 0; list-style: none; }
+  .block li + li { margin-top: 12px; }
+  .steps { counter-reset: step; }
+  .steps li { counter-increment: step; padding-left: 24px; position: relative; }
+  .steps li::before { content: counter(step) "."; position: absolute; left: 0; font-weight: 600; }
+  .soft { color: var(--soft); font-size: 13px; overflow-wrap: anywhere; }
+  code { display: block; margin: 5px 0 3px; padding: 7px 10px; background: var(--side); border: 1px solid var(--rule); font: 13px/1.5 Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .error { color: var(--bad); font-weight: 600; }
+  @media (max-width: 800px) {
+    .layout { display: block; }
+    header p { flex-basis: 100%; order: 1; }
+    header, aside, main { padding-left: 18px; padding-right: 18px; }
+    aside { border-right: 0; border-bottom: 1px solid var(--rule); }
+    .block { grid-template-columns: 1fr; gap: 4px; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <h1>Troubleshooting assistant</h1>
-  <p class="muted">Reads the ShopLite cluster and the runbooks, then suggests a cause. It never runs a command.</p>
-
-  <form class="card" id="form">
-    <label for="alert">Alert</label>
-    <textarea id="alert" rows="3" required minlength="3" maxlength="2000"
-      placeholder="Example: Payments pods keep restarting and customers cannot check out."></textarea>
-    <div class="row">
-      <div>
-        <label for="service">Service</label>
-        <select id="service"><option>payments</option><option>web</option><option>db</option></select>
-      </div>
-      <button id="submit">Diagnose</button>
-    </div>
-  </form>
-
-  <p id="status" role="status" style="margin-top: 20px"></p>
-  <section class="card" id="result" aria-label="Diagnosis" hidden></section>
-</main>
+<header>
+  <h1>Production troubleshooter</h1>
+  <p>Finds the likely cause of an alert in ShopLite, a simulated online shop.</p>
+  <a href="/docs">API</a>
+</header>
+<div class="layout">
+  <aside>
+    <form id="form">
+      <label for="alert">What is going wrong?</label>
+      <textarea id="alert" rows="4" required minlength="3" maxlength="2000"></textarea>
+      <label for="service">Which service?</label>
+      <select id="service">
+        <option value="payments">payments (takes orders)</option>
+        <option value="web">web (shop pages)</option>
+        <option value="db">db (database)</option>
+      </select>
+      <button id="submit">Find the cause</button>
+    </form>
+    <h3>Example alerts</h3>
+    <p>Break the shop first, for example with <b class="command">python -m faults inject 1</b>.</p>
+    <div id="examples"></div>
+  </aside>
+  <main>
+    <p id="status" role="status"></p>
+    <section class="intro" id="intro">
+      <h2>What happens when you ask</h2>
+      <ol>
+        <li><b>Read the cluster.</b> Pod status, logs, events and recent deploys are collected from Kubernetes, with read-only access.</li>
+        <li><b>Search the documents.</b> Runbooks, past incidents and postmortems that match the alert are found by meaning and by keyword.</li>
+        <li><b>Ask the model.</b> A language model on this PC gets both, and must quote its evidence.</li>
+        <li><b>Check every quote.</b> Quotes that are not in the source are removed. If no live evidence of a problem is left, the answer becomes "unclear".</li>
+      </ol>
+      <p>Commands are only suggested. Nothing is changed in the cluster.</p>
+    </section>
+    <section id="result" aria-label="Diagnosis" hidden></section>
+  </main>
+</div>
 <script>
 const byId = (id) => document.getElementById(id);
 
+const EXAMPLES = [
+  [1, "Payments pods keep restarting and customers cannot check out."],
+  [3, "The new payments pod has not started for several minutes and checkouts are failing."],
+  [14, "All payments fail with a 503 error. Payments and the database are both running."],
+];
+const KINDS = { runbooks: "Runbook", incidents: "Past incident", postmortems: "Postmortem" };
+
 // Logs and model answers are untrusted text, so they are only ever added as text, not as HTML.
-function add(parent, tag, text, className = "") {
+function add(parent, tag, text = "", className = "") {
   const element = document.createElement(tag);
   element.textContent = text;
   element.className = className;
@@ -69,41 +116,81 @@ function add(parent, tag, text, className = "") {
   return element;
 }
 
-function addList(parent, title, items, tag, fill) {
+// One row of the report: a title on the left and a list on the right.
+function addBlock(parent, title, items, fill, className = "") {
   if (!items.length) return;
-  add(parent, "h2", title);
-  const list = add(parent, tag, "");
-  for (const item of items) fill(add(list, "li", ""), item);
+  const block = add(parent, "div", "", "block");
+  add(block, "h3", title);
+  const list = add(block, className ? "ol" : "ul", "", className);
+  for (const item of items) fill(add(list, "li"), item);
 }
 
-function show({ diagnosis, sources, warnings, usage }) {
+// "runbooks/out-of-memory" becomes "Runbook: out of memory".
+function documentName(id) {
+  const [folder, name] = id.split("/");
+  if (!name) return id;
+  // Keep the hyphen in a date such as 2026-03, but not between words.
+  return `${KINDS[folder] ?? folder}: ${name.replace(/-(?!\d)/g, " ")}`;
+}
+
+function sourceName(id, sources) {
+  return id.startsWith("C") ? `Live cluster, line ${id}` : documentName(sources[id]);
+}
+
+function show(answer) {
+  const { diagnosis, sources, usage } = answer;
+  const found = diagnosis.verdict === "diagnosed";
   const box = byId("result");
   box.replaceChildren();
-  const found = diagnosis.verdict === "diagnosed";
-  add(box, "p", found ? `Cause found, ${diagnosis.confidence} confidence` : "Unclear: not enough evidence",
-      `verdict ${diagnosis.verdict}`);
+
+  const banner = add(box, "div", "", `banner ${diagnosis.verdict}`);
+  add(banner, "span", found ? "Likely cause found" : "Unclear: not enough evidence");
+  add(banner, "span", `Model's own confidence: ${diagnosis.confidence}`);
   // The model always writes a cause. If the verdict is "unclear", it is only a guess.
-  add(box, "p", found ? diagnosis.likely_cause : `Unconfirmed guess: ${diagnosis.likely_cause}`,
-      found ? "cause" : "muted");
-  addList(box, "What is missing", diagnosis.missing_information, "ul", (li, text) => add(li, "span", text));
-  addList(box, "Evidence", diagnosis.evidence, "ul", (li, item) => {
+  if (found) add(box, "p", diagnosis.likely_cause, "cause");
+  else add(box, "p", `Unconfirmed guess: ${diagnosis.likely_cause}`);
+
+  const text = (li, value) => add(li, "span", value);
+  const missing = () => addBlock(box, found ? "Still unknown" : "What is missing", diagnosis.missing_information, text);
+  if (!found) missing();
+  addBlock(box, "Evidence", diagnosis.evidence, (li, item) => {
     add(li, "span", item.explanation);
     add(li, "code", item.quote);
-    const live = item.source_id.startsWith("C");
-    add(li, "span", `Source ${item.source_id}: ${live ? "live cluster" : sources[item.source_id]}`, "muted");
+    add(li, "span", sourceName(item.source_id, sources), "soft");
   });
-  addList(box, "Next steps", diagnosis.next_steps, "ol", (li, step) => {
+  if (found) missing();
+  addBlock(box, "What to do next", diagnosis.next_steps, (li, step) => {
     add(li, "div", step.action);
-    add(li, "span", `Source ${step.source_id}: ${sources[step.source_id]}`, "muted");
-  });
-  addList(box, "Suggested commands", diagnosis.commands, "ul", (li, item) => {
-    add(li, "span", `${item.purpose} (${item.safety})`);
+    add(li, "span", `Based on: ${sourceName(step.source_id, sources)}`, "soft");
+    if (step.source_id.startsWith("C")) add(li, "code", sources[step.source_id]);
+  }, "steps");
+  addBlock(box, "Commands to try", diagnosis.commands, (li, item) => {
+    add(li, "span", item.purpose);
     add(li, "code", item.command);
+    add(li, "span", item.safety === "safe" ? "Marked safe by the model" : "Needs care: check it before running", "soft");
   });
-  addList(box, "Checks", warnings, "ul", (li, text) => add(li, "span", text));
-  add(box, "p", `${usage.model}, ${usage.latency_seconds} s, ` +
-      `${usage.input_tokens + usage.output_tokens} tokens, $${usage.cost_usd.toFixed(2)}`, "muted");
+
+  const kept = diagnosis.evidence.length;
+  const documents = [...new Set(answer.documents)].map(documentName);
+  addBlock(box, "Documents found", documents, text);
+  addBlock(box, "How it got here", [
+    `Read ${answer.live_lines} lines from the live cluster.`,
+    `Searched the knowledge base and found ${documents.length} documents.`,
+    `Asked ${usage.model} on this PC: ${Math.round(usage.latency_seconds)} seconds, ` +
+      `${usage.input_tokens + usage.output_tokens} tokens, no API fee.`,
+    `Checked the quotes: ${kept} of ${kept + answer.rejected_evidence} are really in their source.`,
+  ], text, "steps");
+  addBlock(box, "Warnings", answer.warnings, text);
   box.hidden = false;
+}
+
+for (const [fault, alert] of EXAMPLES) {
+  const button = add(byId("examples"), "button", `Fault ${fault}: ${alert}`);
+  button.type = "button";
+  button.addEventListener("click", () => {
+    byId("alert").value = alert;
+    byId("service").value = "payments";
+  });
 }
 
 byId("form").addEventListener("submit", async (event) => {
@@ -112,10 +199,11 @@ byId("form").addEventListener("submit", async (event) => {
   const start = Date.now();
   const tick = () => {
     const seconds = Math.round((Date.now() - start) / 1000);
-    status.textContent = `Reading the cluster and thinking: ${seconds} s. This often takes about 2 minutes.`;
+    status.textContent = `Working on it: ${seconds} seconds. An answer usually takes about 2 minutes.`;
   };
   byId("submit").disabled = true;
   byId("result").hidden = true;
+  byId("intro").hidden = false;
   status.className = "";
   tick();
   const timer = setInterval(tick, 1000);
@@ -130,6 +218,7 @@ byId("form").addEventListener("submit", async (event) => {
       throw new Error(typeof body.detail === "string" ? body.detail : `the server returned ${response.status}`);
     }
     show(body);
+    byId("intro").hidden = true;
     status.textContent = "";
   } catch (error) {
     status.textContent = `No diagnosis: ${error.message}`;

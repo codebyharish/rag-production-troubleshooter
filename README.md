@@ -29,6 +29,8 @@ Its biggest gain is knowing when not to answer. It still misses real faults, and
 scoring has limits: read [the result for each fault, and what fails and why](docs/failures.md). Every run, good or bad, is
 in [evals/results.md](evals/results.md).
 
+![The page after a real diagnosis of fault 1, out of memory](docs/screenshot.png)
+
 ## How it works
 
 ```mermaid
@@ -93,7 +95,7 @@ python -m app.store                    # index the documents in knowledge/
 uvicorn app.main:app --port 8001
 ```
 
-Open http://localhost:8001, type an alert and choose **Diagnose**. An answer often takes about
+Open http://localhost:8001, type an alert and choose **Find the cause**. An answer often takes about
 2 minutes. The raw API is at http://localhost:8001/docs.
 
 To run the API in Docker with a cluster account that Kubernetes itself limits to

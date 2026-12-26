@@ -37,7 +37,7 @@ def client(monkeypatch):
 def test_page_is_served(client):
     response = client.get("/")
     assert response.headers["content-type"].startswith("text/html")
-    assert "Troubleshooting assistant" in response.text
+    assert "Production troubleshooter" in response.text
 
 
 def test_returns_the_answer(client):

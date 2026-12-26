@@ -94,6 +94,9 @@ class Answer:
     warnings: list[str]
     rejected_evidence: int
     usage: Usage
+    # What the model was given, so a reader can follow how the answer was reached.
+    live_lines: int = 0
+    documents: tuple[str, ...] = ()
 
 
 class AssistantError(RuntimeError):
@@ -243,4 +246,5 @@ def diagnose(
     names = context_lines | {key: result.doc_id for key, result in documents.items()}
     cited = {item.source_id for item in [*diagnosis.evidence, *diagnosis.next_steps]}
     sources = {key: names[key] for key in sorted(cited)}
-    return Answer(diagnosis, sources, warnings, rejected, usage)
+    return Answer(diagnosis, sources, warnings, rejected, usage, len(context_lines),
+                  tuple(result.doc_id for result in results))

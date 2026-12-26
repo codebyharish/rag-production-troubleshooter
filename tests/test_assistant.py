@@ -49,6 +49,8 @@ def test_valid_answer_keeps_evidence_and_names_sources():
     assert answer.sources == {"C1": "[logs] ERROR widget  is broken", "K1": "runbooks/demo"}
     assert answer.warnings == []
     assert (answer.usage.input_tokens, answer.usage.output_tokens) == (1000, 100)
+    assert answer.live_lines == sum(len(lines) for lines in CONTEXT.values())
+    assert answer.documents == (DOCUMENT.doc_id,)
     assert "Replace the widget." in client.requests[0]["messages"][1]["content"]
 
 
