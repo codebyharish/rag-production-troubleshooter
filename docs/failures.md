@@ -25,6 +25,29 @@ Runs 2 to 6 were designed after reading earlier mistakes on the same cases, so t
 scores are partly fitted to them. The first look at faults 11 to 15, in run 4, is the
 fairest single result: 5 of 5.
 
+## Result for each fault
+
+| # | Correct cause | Run 1 | Run 4 | Run 7 (current) | Right runbook in top 3, run 7 |
+|---|---|---|---|---|---|
+| 1 | Container exceeds its memory limit | wrong | correct | wrong | yes |
+| 2 | Missing configuration | correct | correct | correct | yes |
+| 3 | Image pull failure | correct | correct | correct | yes |
+| 4 | Dependency down | error | wrong | wrong | yes |
+| 5 | Authentication failure | error | correct | correct | yes |
+| 6 | Pod never becomes ready | wrong | correct | correct | yes |
+| 7 | Slow responses from throttling | wrong | correct | wrong | no |
+| 8 | Traffic cannot reach pods | wrong | correct | unclear | no |
+| 9 | Database cannot write | correct | correct | correct | no |
+| 10 | Regression after recent deploy | wrong | correct | unclear | yes |
+| 11 | Web is configured with a payments address that does not exist, so the name cannot be resolved. | - | correct | correct | no |
+| 12 | The liveness probe checks a path that the application does not serve, so Kubernetes keeps restarting a healthy container. | - | correct | unclear | yes |
+| 13 | The payments pod requests more memory than the node has, so it cannot be scheduled. | - | correct | correct | yes |
+| 14 | The orders table that payments writes to does not exist in the database. | - | correct | correct | yes |
+| 15 | The payments pod refers to a secret that does not exist, so its container cannot be created. | - | correct | correct | yes |
+
+"Unclear" means the assistant did not commit to a cause. "Error" means it gave no usable
+answer. Faults 11 to 15 did not exist in run 1.
+
 ## Main lessons
 
 1. **Telling the model was not enough.** It was told to ignore start-up warnings and still
